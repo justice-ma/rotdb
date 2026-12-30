@@ -15,6 +15,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.util.List;
 import java.util.Set;
 
+import static com.rotdb.calculation.HitAssertions.assertPercent;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
@@ -93,10 +94,5 @@ class SoulInjectorTests {
         new SoulInjector().apply(context);
 
         return context.getAbility().getHits();
-    }
-
-    private static void assertPercent(int minPercent, int maxPercent, AbilityHitsContext hit) {
-        assertEquals(minPercent, hit.getMin() * 100, 1e-9);
-        assertEquals(maxPercent, hit.getMax() * 100, 1e-9);
     }
 }
