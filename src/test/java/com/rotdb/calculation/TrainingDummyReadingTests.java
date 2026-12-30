@@ -9,6 +9,7 @@ import com.rotdb.shared.combat.domain.model.enums.BuffId;
 import com.rotdb.shared.combat.domain.model.enums.CombatStyles;
 import com.rotdb.shared.combat.domain.model.enums.Effect;
 import com.rotdb.shared.combat.domain.model.enums.Perks;
+import com.rotdb.shared.combat.domain.model.enums.Prayer;
 import com.rotdb.shared.combat.domain.model.enums.Slots;
 import com.rotdb.shared.combat.domain.model.enums.Spells;
 import com.rotdb.shared.combat.domain.model.equipment.EquipmentSlot;
@@ -129,6 +130,35 @@ class TrainingDummyReadingTests {
     }
 
     /**
+     * Read on a developer world on 2026-12-30: level 120, a Drygore mace and Berserk, no perks, potions or prayers. Greater
+     * Barge gains damage for every tick since the last attack, up to 10.
+     */
+    @ParameterizedTest(name = "{0} ticks: {1}")
+    @CsvSource({"0, 1557", "10, 2595"})
+    void greaterBargeWithBerserk(int ticksSinceLastAttack, int hit) {
+        CalculationContext state = maceAndBerserkState();
+        state.getBuffs().getBuffStacks().put(BuffId.TIMESINCELASTATTACK, ticksSinceLastAttack);
+
+        List<HitResult> hits = calculate(AbilityId.GREATERBARGE, state);
+
+        assertEquals(List.of(hit), hits.stream().map(HitResult::getHitMinNonCrit).toList());
+    }
+
+    /**
+     * Same setup with Malevolence. The game multiplies the boosts together and rounds once: rounding after each boost would
+     * give 2556, in either order.
+     */
+    @Test
+    void basicAttackWithBerserkAndMalevolence() {
+        CalculationContext state = maceAndBerserkState();
+        state.getPrayer().getSelected().add(Prayer.MALEVOLENCE);
+
+        List<HitResult> hits = calculate(AbilityId.MELEEAUTO, state);
+
+        assertEquals(List.of(2557), hits.stream().map(HitResult::getHitMinNonCrit).toList());
+    }
+
+    /**
      * Read on the live game on 2026-12-30, because the developer world didn't have the bolt update of 2026-12-14 yet.
      * Main-hand Blightbound crossbow, master ranged cape and Nightblood ring, no relevant perks. The game showed 1266
      * ability damage, or 1318 with an elder overload. The dummy was at full life for ruby, and weak to magic for pearl.
@@ -191,6 +221,16 @@ class TrainingDummyReadingTests {
         assertEquals(2150, dragonstone.get(1).getHitMaxCrit());
         assertEquals(2655, opal.getFirst().getHitMaxCrit());
         assertEquals(5439, diamond.getFirst().getHitMaxCrit());
+    }
+
+    private static CalculationContext maceAndBerserkState() {
+        CalculationContext state = BaseCombatState.baseState();
+        EquipmentSlot mace = state.getEquipment().getMainhand();
+        mace.setClazz(CombatStyles.MELEE);
+        mace.setSlot(Slots.MAINHAND);
+        mace.setDamageTier(90);
+        state.getBuffs().getBuffSet().add(BuffId.BERSERK);
+        return state;
     }
 
     private static CalculationContext boltState(Effect bolts, int triggerChance, BuffId buff) {

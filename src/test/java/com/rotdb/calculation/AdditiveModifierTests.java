@@ -194,7 +194,7 @@ class AdditiveModifierTests {
         assertEveryHit(withStacks(withFul(contextFor(ability), 100), BuffId.STONEOFJAS, 6), 1);
     }
 
-    /** The wiki names Stone of Jas and Scripture of Ful. Ruby Aurora and Draconic fruit are assumed to work the same. */
+    /** The wiki names Stone of Jas and Scripture of Ful, and says on-hit effects such as these never affect conjures. */
     @ParameterizedTest
     @EnumSource(value = AbilityId.class, names = {
             "CONJURESKELETONWARRIOR", "COMMANDSKELETONWARRIOR", "CONJUREPUTRIDZOMBIE", "COMMANDPUTRIDZOMBIE",

@@ -20,12 +20,16 @@ public class MagicMultiplicativeResolver {
             if (buff.has(BuffId.SUNSHINE)) {
                 mod *= 1.5;
             }
-
-            if (buff.has(BuffId.TITHESTACKS) && buff.stacks(BuffId.TITHESTACKS) > 0 && hit.getTier() == BASIC
-                && hit.getType() != HitType.INSTABILITY) {
-                mod *= 1 + buff.stacks(BuffId.TITHESTACKS) / 100.0;
-            }
         }
-        return mod;
+        return mod * resolveBloodTithe(context, hit);
+    }
+
+    public static double resolveBloodTithe(CalculationContext context, AbilityHitsContext hit) {
+        BuffContext buff = context.getBuffs();
+        if (context.getEquipment().getCombatStyle() == MAGIC && buff.has(BuffId.TITHESTACKS)
+                && buff.stacks(BuffId.TITHESTACKS) > 0 && hit.getTier() == BASIC && hit.getType() != HitType.INSTABILITY) {
+            return 1 + buff.stacks(BuffId.TITHESTACKS) / 100.0;
+        }
+        return 1;
     }
 }
