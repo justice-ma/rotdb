@@ -5,7 +5,7 @@ import com.rotdb.calculation.domain.model.context.CalculationContext;
 import com.rotdb.calculation.domain.resolvers.Debug;
 import com.rotdb.calculation.domain.modifiers.Modifier;
 import com.rotdb.calculation.domain.resolvers.abilityDamage.additive.AdditiveResolver;
-import com.rotdb.shared.combat.domain.model.enums.HitType;
+import com.rotdb.shared.combat.domain.model.enums.AbilityTier;
 
 public class AdditiveModifier implements Modifier {
     public void apply(CalculationContext context) {
@@ -14,7 +14,7 @@ public class AdditiveModifier implements Modifier {
         if (context.debug) Debug.stageHeader(context, "Additive Modifier");
         for (int i = 0; i < hits; i++) {
             AbilityHitsContext hit = context.getAbility().getHits().get(i);
-            if (!hit.isDot()) {
+            if (!hit.isDot() && hit.getTier() != AbilityTier.CONJURE) {
                 double mod = AdditiveResolver.resolve(context, i);
                 hit.boostBeforeRoll(mod);
             }

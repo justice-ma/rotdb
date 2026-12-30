@@ -106,6 +106,29 @@ class TrainingDummyReadingTests {
     }
 
     /**
+     * Read on a developer world on 2026-12-30: level 120, a Drygore mace, Am-hej and Scripture of Ful, no perks, potions or
+     * prayers. The second hit was during Gladiator's Rage. It would be 1508 if Am-hej and Ful multiplied.
+     */
+    @ParameterizedTest(name = "{0}% uptime: {1}")
+    @CsvSource({"0, 1257", "100, 1494"})
+    void amHejAndScriptureOfFulAreAddedTogether(int fulUptime, int hit) {
+        CalculationContext state = BaseCombatState.baseState();
+        EquipmentSlot mace = state.getEquipment().getMainhand();
+        mace.setClazz(CombatStyles.MELEE);
+        mace.setSlot(Slots.MAINHAND);
+        mace.setDamageTier(90);
+        state.getEquipment().getNeck().setStrength(51.7);
+        state.getEquipment().getNeck().getEffect().add(Effect.AMHEJ);
+        state.getEquipment().getPocket().setStrength(10.9);
+        state.getEquipment().getPocket().getEffect().add(Effect.FULBOOK);
+        state.getBuffs().getBuffStacks().put(BuffId.BOOKUPTIME, fulUptime);
+
+        List<HitResult> hits = calculate(AbilityId.BACKHAND, state);
+
+        assertEquals(List.of(hit), hits.stream().map(HitResult::getHitMinNonCrit).toList());
+    }
+
+    /**
      * Read on the live game on 2026-12-30, because the developer world didn't have the bolt update of 2026-12-14 yet.
      * Main-hand Blightbound crossbow, master ranged cape and Nightblood ring, no relevant perks. The game showed 1266
      * ability damage, or 1318 with an elder overload. The dummy was at full life for ruby, and weak to magic for pearl.

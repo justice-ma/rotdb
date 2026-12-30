@@ -15,7 +15,8 @@ public class BuffMultiplierResolver {
         EquipmentSlot gloves = context.getEquipment().getGloves();
         double mod = 1;
         if (buff.has(BuffId.SMASH) && gloves.getEffect().contains(Effect.GLOVESOFPASSAGE) && hit.isDot()) {
-            if (buff.has(BuffId.ENCHANTMENTOFAGONY)) {
+            // The enchantment only improves the enhanced gloves
+            if (buff.has(BuffId.ENCHANTMENTOFAGONY) && gloves.getEffect().contains(Effect.ENHANCED)) {
                 mod *= 1.25;
             } else {
                 mod *= 1.2;
