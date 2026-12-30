@@ -130,6 +130,30 @@ class TrainingDummyReadingTests {
     }
 
     /**
+     * Read on a developer world on 2026-12-30: level 120, a Drygore mace and Am-zi, no perks, potions or prayers. The two
+     * readings are on either side of 51% life, where Berserker's Fury goes from 3% to 2.5%. They would be 1563 and 1557 if
+     * Am-zi's 162 were added after Berserker's Fury.
+     */
+    @ParameterizedTest(name = "{0} of 12595 life points: {1}")
+    @CsvSource({"6372, 1568", "6468, 1561"})
+    void berserkersFuryBoostsAmZi(int life, int hit) {
+        CalculationContext state = BaseCombatState.baseState();
+        EquipmentSlot mace = state.getEquipment().getMainhand();
+        mace.setClazz(CombatStyles.MELEE);
+        mace.setSlot(Slots.MAINHAND);
+        mace.setDamageTier(90);
+        state.getEquipment().getNeck().setStrength(51.7);
+        state.getEquipment().getNeck().getEffect().add(Effect.AMZI);
+        state.getBuffs().getBuffSet().add(BuffId.BERSERKERSFURY);
+        state.getSkills().setMaxHp(12_595);
+        state.getSkills().setCurrentHp(life);
+
+        List<HitResult> hits = calculate(AbilityId.MELEEAUTO, state);
+
+        assertEquals(List.of(hit), hits.stream().map(HitResult::getHitMinNonCrit).toList());
+    }
+
+    /**
      * Read on a developer world on 2026-12-30: level 120, a Drygore mace and Berserk, no perks, potions or prayers. Greater
      * Barge gains damage for every tick since the last attack, up to 10.
      */
@@ -221,6 +245,81 @@ class TrainingDummyReadingTests {
         assertEquals(2150, dragonstone.get(1).getHitMaxCrit());
         assertEquals(2655, opal.getFirst().getHitMaxCrit());
         assertEquals(5439, diamond.getFirst().getHitMaxCrit());
+    }
+
+    /**
+     * Read on a developer world on 2026-12-30: level 120, a Fractured Staff of Armadyl with Shard of Genesis, Exsanguinate
+     * and 12 Blood Tithe stacks, no other gear, perks, potions or prayers. Without the stacks they would be 519 and 1731.
+     */
+    @ParameterizedTest(name = "{0}: {1}")
+    @CsvSource({"COMBUST, 581", "MAGICAUTO, 1938"})
+    void bloodTitheMinimumHits(AbilityId ability, int hit) {
+        List<HitResult> hits = calculate(ability, staffAndBloodTitheState());
+
+        assertEquals(hit, hits.getFirst().getHitMinNonCrit());
+    }
+
+    /** Same setup, during Instability. With Blood Tithe the surge would be 1507. */
+    @Test
+    void bloodTitheDoesNotBoostLightningSurges() {
+        CalculationContext state = staffAndBloodTitheState();
+        state.getBuffs().getBuffSet().add(BuffId.INSTABILITY);
+        // Enough critical strike chance to set off a surge every time, because results are scaled by how likely it is
+        state.getPerks().getPerk().put(Perks.BITING, 50);
+
+        List<HitResult> hits = calculate(AbilityId.MAGICAUTO, state);
+
+        assertEquals(List.of(1938, 1346), hits.stream().map(HitResult::getHitMinNonCrit).toList());
+    }
+
+    /**
+     * Same setup without Instability, at 7,000 of 12,595 life points for Berserker's Fury's 2.5%. In game an attack only
+     * gets the stacks from before it, so the first one has none. Blood Tithe and Berserker's Fury each round down.
+     */
+    @ParameterizedTest(name = "{0} Blood Tithe stacks: {1}")
+    @CsvSource({"0, 1774", "1, 1791", "2, 1809", "3, 1826", "4, 1845"})
+    void berserkersFuryMinimumHits(int bloodTitheStacks, int hit) {
+        CalculationContext state = staffAndBloodTitheState();
+        state.getBuffs().getBuffStacks().put(BuffId.TITHESTACKS, bloodTitheStacks);
+        state.getBuffs().getBuffSet().add(BuffId.BERSERKERSFURY);
+        state.getSkills().setMaxHp(12_595);
+        state.getSkills().setCurrentHp(7_000);
+
+        List<HitResult> hits = calculate(AbilityId.MAGICAUTO, state);
+
+        assertEquals(List.of(hit), hits.stream().map(HitResult::getHitMinNonCrit).toList());
+    }
+
+    /**
+     * Read on a developer world on 2026-12-30: level 120, Ascension crossbow and bolts, Caroming 4 and Death's Swiftness, no
+     * other gear, potions or prayers. Only the first hit was read. It would be 1618 if Death's Swiftness boosted Caroming.
+     */
+    @Test
+    void deathsSwiftnessDoesNotBoostCaroming() {
+        CalculationContext state = BaseCombatState.baseState();
+        EquipmentSlot crossbow = state.getEquipment().getMainhand();
+        crossbow.setClazz(CombatStyles.RANGED);
+        crossbow.setSlot(Slots.MAINHAND);
+        crossbow.setDamageTier(90);
+        state.getEquipment().getAmmo().setDamageTier(90);
+        state.getPerks().getPerk().put(Perks.CAROMING, 4);
+        state.getBuffs().getBuffSet().add(BuffId.DEATHSWIFTNESS);
+
+        List<HitResult> hits = calculate(AbilityId.GREATERRICOCHET, state);
+
+        assertEquals(1524, hits.getFirst().getHitMinNonCrit());
+    }
+
+    private static CalculationContext staffAndBloodTitheState() {
+        CalculationContext state = BaseCombatState.baseState();
+        EquipmentSlot staff = state.getEquipment().getMainhand();
+        staff.setClazz(CombatStyles.MAGIC);
+        staff.setSlot(Slots.TWOHANDED);
+        staff.setDamageTier(95);
+        staff.getEffect().add(Effect.SHARDABLE);
+        staff.getEffect().add(Effect.FSOA);
+        state.getBuffs().getBuffStacks().put(BuffId.TITHESTACKS, 12);
+        return state;
     }
 
     private static CalculationContext maceAndBerserkState() {

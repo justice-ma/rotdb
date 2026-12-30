@@ -50,28 +50,32 @@ public class AbilityHitsContext {
     }
 
     public void calculateDamages (double mod) {
-        setCurrentMin((int) (getCurrentMin() * mod));
-        setCurrentMax((int) (getCurrentMax() * mod));
+        setCurrentMin(roundDown(getCurrentMin() * mod));
+        setCurrentMax(roundDown(getCurrentMax() * mod));
         setCurrentDamage((getCurrentMin() + getCurrentMax()) / 2);
-        setCritMin((int) (getCritMin() * mod));
-        setCritMax((int) (getCritMax() * mod));
+        setCritMin(roundDown(getCritMin() * mod));
+        setCritMax(roundDown(getCritMax() * mod));
         setCritDamage((getCritMin() + getCritMax()) / 2);
-        setNonCritMin((int) (getNonCritMin() * mod));
-        setNonCritMax((int) (getNonCritMax() * mod));
+        setNonCritMin(roundDown(getNonCritMin() * mod));
+        setNonCritMax(roundDown(getNonCritMax() * mod));
         setNonCritDamage((getNonCritMin() + getNonCritMax()) / 2);
     }
 
     /**
      * Boosts damage that hasn't been rolled yet. Until then the game keeps the fixed part, the minimum, apart from the
-     * variable part on top, and rounds each down. The tiny addition stops 200 x 1.15 from landing just below 230.
-     * For boosts after the roll, use {@link #calculateDamages}.
+     * variable part on top, and rounds each down. For boosts after the roll, use {@link #calculateDamages}.
      */
     public void boostBeforeRoll(double mod) {
-        int fixed = (int) (currentMin * mod + 1e-6);
-        int variable = (int) ((currentMax - currentMin) * mod + 1e-6);
+        int fixed = roundDown(currentMin * mod);
+        int variable = roundDown((currentMax - currentMin) * mod);
         setCurrentMin(fixed);
         setCurrentMax(fixed + variable);
         setCurrentDamage((getCurrentMin() + getCurrentMax()) / 2);
+    }
+
+    /** Rounds down like the game. The tiny addition stops 1800 x 1.025 from landing just below 1845. */
+    private static int roundDown(double damage) {
+        return (int) (damage + 1e-6);
     }
 
     public void setBolgDamages (int damage, int max, int min) {

@@ -5,6 +5,7 @@ import com.rotdb.calculation.domain.modifiers.Modifier;
 import com.rotdb.calculation.domain.resolvers.Debug;
 import com.rotdb.calculation.domain.resolvers.abilityDamage.core.*;
 import com.rotdb.shared.combat.domain.model.context.AbilityHitsContext;
+import com.rotdb.shared.combat.domain.model.enums.AbilityTier;
 import com.rotdb.shared.combat.domain.model.enums.HitType;
 
 public class CoreModifier implements Modifier {
@@ -20,7 +21,7 @@ public class CoreModifier implements Modifier {
 
         for (int i = 0; i < hits; i++) {
             AbilityHitsContext hit = context.getAbility().getHits().get(i);
-            if (hit.isDot()) continue;
+            if (hit.isDot() || hit.getTier() == AbilityTier.CONJURE) continue;
             hit.setCurrentMin(hit.getCurrentMin() + baseAdd);
             hit.setCurrentMax(hit.getCurrentMax() + baseAdd);
             hit.setCurrentDamage((hit.getCurrentMin() + hit.getCurrentMax()) / 2);
