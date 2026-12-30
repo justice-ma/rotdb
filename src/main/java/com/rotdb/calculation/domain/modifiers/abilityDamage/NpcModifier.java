@@ -51,42 +51,42 @@ public class NpcModifier implements Modifier {
     private void applyHauntedBonus(AbilityHitsContext hit, HauntedBonus b) {
         hit.setCritMin(hit.getCritMin() + b.getMinCrit());
         hit.setCritMax(hit.getCritMax() + b.getMaxCrit());
-        hit.setCritDamage((hit.getCritMin() + hit.getCritMax()) / 2);
+        hit.setCritDamage(hit.getCritDamage() + (b.getMinCrit() + b.getMaxCrit()) / 2);
 
         hit.setNonCritMin(hit.getNonCritMin() + b.getMinNonCrit());
         hit.setNonCritMax(hit.getNonCritMax() + b.getMaxNonCrit());
-        hit.setNonCritDamage((hit.getNonCritMin() + hit.getNonCritMax()) / 2);
+        hit.setNonCritDamage(hit.getNonCritDamage() + (b.getMinNonCrit() + b.getMaxNonCrit()) / 2);
 
         hit.setCurrentMin(hit.getCurrentMin() + b.getMinAvg());
         hit.setCurrentMax(hit.getCurrentMax() + b.getMaxAvg());
-        hit.setCurrentDamage((hit.getCurrentMin() + hit.getCurrentMax()) / 2);
+        hit.setCurrentDamage(hit.getCurrentDamage() + (b.getMinAvg() + b.getMaxAvg()) / 2);
     }
 
     private void applyFlatAdd(AbilityHitsContext hit, int add) {
         hit.setCurrentMin(hit.getCurrentMin() + add);
         hit.setCurrentMax(hit.getCurrentMax() + add);
-        hit.setCurrentDamage((hit.getCurrentMin() + hit.getCurrentMax()) / 2);
+        hit.setCurrentDamage(hit.getCurrentDamage() + add);
 
         hit.setCritMin(hit.getCritMin() + add);
         hit.setCritMax(hit.getCritMax() + add);
-        hit.setCritDamage((hit.getCritMin() + hit.getCritMax()) / 2);
+        hit.setCritDamage(hit.getCritDamage() + add);
 
         hit.setNonCritMin(hit.getNonCritMin() + add);
         hit.setNonCritMax(hit.getNonCritMax() + add);
-        hit.setNonCritDamage((hit.getNonCritMin() + hit.getNonCritMax()) / 2);
+        hit.setNonCritDamage(hit.getNonCritDamage() + add);
     }
 
     private void applyFlatRangeAdd(AbilityHitsContext hit, int minAdd, int maxAdd) {
         hit.setCurrentMin(hit.getCurrentMin() + minAdd);
         hit.setCurrentMax(hit.getCurrentMax() + maxAdd);
-        hit.setCurrentDamage((hit.getCurrentMin() + hit.getCurrentMax()) / 2);
+        hit.setCurrentDamage(hit.getCurrentDamage() + (minAdd + maxAdd) / 2);
 
         hit.setCritMin(hit.getCritMin() + minAdd);
         hit.setCritMax(hit.getCritMax() + maxAdd);
-        hit.setCritDamage((hit.getCritMin() + hit.getCritMax()) / 2);
+        hit.setCritDamage(hit.getCritDamage() + (minAdd + maxAdd) / 2);
 
         hit.setNonCritMin(hit.getNonCritMin() + minAdd);
         hit.setNonCritMax(hit.getNonCritMax() + maxAdd);
-        hit.setNonCritDamage((hit.getNonCritMin() + hit.getNonCritMax()) / 2);
+        hit.setNonCritDamage(hit.getNonCritDamage() + (minAdd + maxAdd) / 2);
     }
 }

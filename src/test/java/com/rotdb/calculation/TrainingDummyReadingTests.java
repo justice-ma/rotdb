@@ -292,6 +292,25 @@ class TrainingDummyReadingTests {
     }
 
     /**
+     * Read on a developer world on 2026-12-30: level 120, a Seismic wand and Ice Barrage, no other gear, perks, potions or
+     * prayers, 1187 ability damage, in max hit mode. Smoke Cloud's 15% is added to the usual 50%. If they multiplied, it
+     * would be 2250.
+     */
+    @Test
+    void smokeCloudIsAddedToCriticalStrikeDamage() {
+        CalculationContext state = BaseCombatState.baseState();
+        EquipmentSlot wand = state.getEquipment().getMainhand();
+        wand.setClazz(CombatStyles.MAGIC);
+        wand.setSlot(Slots.MAINHAND);
+        wand.setDamageTier(90);
+        state.getBuffs().getBuffSet().add(BuffId.SMOKECLOUDED);
+
+        List<HitResult> hits = calculate(AbilityId.MAGICAUTO, state);
+
+        assertEquals(List.of(2153), hits.stream().map(HitResult::getHitMaxCrit).toList());
+    }
+
+    /**
      * Read on a developer world on 2026-12-30: level 120, Ascension crossbow and bolts, Caroming 4 and Death's Swiftness, no
      * other gear, potions or prayers. Only the first hit was read. It would be 1618 if Death's Swiftness boosted Caroming.
      */
@@ -344,6 +363,25 @@ class TrainingDummyReadingTests {
 
         assertEquals(1156, basicAttackProc.getHitMinCrit());
         assertNotEquals(shadowTendrilsProc.getHitMinCrit(), shadowTendrilsProc.getHitMinDamage());
+    }
+
+    /** Same setup, in max hit mode, where every hit that can be a critical strike is one. */
+    @Test
+    void perfectEquilibriumMaximumHit() {
+        HitResult proc = calculate(AbilityId.RANGEDAUTO, lastGuardianState()).get(1);
+
+        assertEquals(1572, proc.getHitMaxCrit());
+    }
+
+    /** Same setup, in min hit mode, without the special attack's buff. It was read at 3 stacks. */
+    @Test
+    void balanceByForceTriggersPerfectEquilibriumItself() {
+        CalculationContext state = lastGuardianState();
+        state.getBuffs().getBuffStacks().put(BuffId.PERFECTEQUILIBRIUMSTACKS, 3);
+
+        HitResult proc = calculate(AbilityId.BALANCEBYFORCE, state).get(1);
+
+        assertEquals(1658, proc.getHitMinNonCrit());
     }
 
     private static CalculationContext lastGuardianState() {

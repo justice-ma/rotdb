@@ -52,13 +52,13 @@ public class AbilityHitsContext {
     public void calculateDamages (double mod) {
         setCurrentMin(roundDown(getCurrentMin() * mod));
         setCurrentMax(roundDown(getCurrentMax() * mod));
-        setCurrentDamage((getCurrentMin() + getCurrentMax()) / 2);
+        setCurrentDamage(roundDown(getCurrentDamage() * mod));
         setCritMin(roundDown(getCritMin() * mod));
         setCritMax(roundDown(getCritMax() * mod));
-        setCritDamage((getCritMin() + getCritMax()) / 2);
+        setCritDamage(roundDown(getCritDamage() * mod));
         setNonCritMin(roundDown(getNonCritMin() * mod));
         setNonCritMax(roundDown(getNonCritMax() * mod));
-        setNonCritDamage((getNonCritMin() + getNonCritMax()) / 2);
+        setNonCritDamage(roundDown(getNonCritDamage() * mod));
     }
 
     /**
@@ -89,16 +89,18 @@ public class AbilityHitsContext {
         this.dragonfireMax = max;
     }
 
+    /** The game rolls the hit and its critical strike bonus separately, so their averages are multiplied. */
     public void setCritAndNonDamages (double critChance, double minCritDamage, double maxCritDamage, double averageCritDamage) {
-        this.critMax = (int) (getCurrentMax() * (1 + maxCritDamage));
-        this.critMin = (int) (getCurrentMin() * (1 + minCritDamage));
-        this.critDamage = (this.critMax + this.critMin) / 2;
+        double averageHit = (getCurrentMin() + getCurrentMax()) / 2.0;
+        this.critMax = roundDown(getCurrentMax() * (1 + maxCritDamage));
+        this.critMin = roundDown(getCurrentMin() * (1 + minCritDamage));
+        this.critDamage = roundDown(averageHit * (1 + averageCritDamage));
         this.nonCritMax = getCurrentMax();
         this.nonCritMin = getCurrentMin();
         this.nonCritDamage = getCurrentDamage();
-        setCurrentMin((int) (getCurrentMin() + (getCurrentMin() * (critChance * minCritDamage))));
-        setCurrentMax((int) (getCurrentMax() + (getCurrentMax() * (critChance * maxCritDamage))));
-        setCurrentDamage((getCurrentMin() + getCurrentMax()) / 2);
+        setCurrentMin(roundDown(getCurrentMin() + (getCurrentMin() * (critChance * minCritDamage))));
+        setCurrentMax(roundDown(getCurrentMax() + (getCurrentMax() * (critChance * maxCritDamage))));
+        setCurrentDamage(roundDown(averageHit * (1 + critChance * averageCritDamage)));
     }
 
     public void resetComputed() {

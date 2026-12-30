@@ -26,7 +26,7 @@ public class CritDamageModifier implements Modifier {
                     && hit.getType() == HitType.BASE) {
                 hit.setCurrentMin(hit.getCritMin());
                 hit.setCurrentMax(hit.getCritMax());
-                hit.setCurrentDamage((hit.getCurrentMin() + hit.getCurrentMax()) / 2);
+                hit.setCurrentDamage(hit.getCritDamage());
             }
 
             if (hit.isForcedCrit()) {
