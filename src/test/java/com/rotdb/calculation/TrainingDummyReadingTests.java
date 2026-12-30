@@ -22,6 +22,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 /**
  * Runs the whole calculation, from weapon and level to final damage, and compares it with hits read in game from a
@@ -308,6 +309,54 @@ class TrainingDummyReadingTests {
         List<HitResult> hits = calculate(AbilityId.GREATERRICOCHET, state);
 
         assertEquals(1524, hits.getFirst().getHitMinNonCrit());
+    }
+
+    /**
+     * Read on a developer world on 2026-12-30: level 120, a Bow of the Last Guardian with Shard of Genesis, Elder rune
+     * arrows, no other gear, perks, potions or prayers, 1852 ability damage. Each hit was cast at 7 stacks and set off
+     * Perfect Equilibrium. Its 12% ability damage and 33% of the hit each round down: together the first would be 772.
+     * Boosts apply to the hit and then to the proc again. The life points for Berserker's Fury weren't noted, but only its
+     * 1% step, 81% to 91% life, gives these numbers.
+     */
+    @ParameterizedTest(name = "{0} with {1} at {2}% life: {3}")
+    @CsvSource({
+            "RANGEDAUTO, '', 100, 771",
+            "RANGEDAUTO, BERSERKERSFURY, 85, 784",
+            "RANGEDAUTO, DEATHSWIFTNESS GALES, 100, 2122",
+            "RANGEDAUTO, DEATHSWIFTNESS GALES BERSERKERSFURY, 85, 2158",
+            "SHADOWTENDRILS, '', 100, 1444"
+    })
+    void perfectEquilibriumMinimumHits(AbilityId ability, String buffs, int life, int hit) {
+        CalculationContext state = lastGuardianState();
+        for (String buff : buffs.split(" ")) if (!buff.isEmpty()) state.getBuffs().getBuffSet().add(BuffId.valueOf(buff));
+        state.getSkills().setCurrentHp(state.getSkills().getMaxHp() * life / 100);
+
+        HitResult proc = calculate(ability, state).get(1);
+
+        assertEquals(hit, proc.getHitMinNonCrit());
+    }
+
+    /** Same setup. The basic attack's proc was also read as a critical strike, and Shadow Tendrils' proc without one. */
+    @Test
+    void perfectEquilibriumHasItsOwnCriticalStrike() {
+        HitResult basicAttackProc = calculate(AbilityId.RANGEDAUTO, lastGuardianState()).get(1);
+        HitResult shadowTendrilsProc = calculate(AbilityId.SHADOWTENDRILS, lastGuardianState()).get(1);
+
+        assertEquals(1156, basicAttackProc.getHitMinCrit());
+        assertNotEquals(shadowTendrilsProc.getHitMinCrit(), shadowTendrilsProc.getHitMinDamage());
+    }
+
+    private static CalculationContext lastGuardianState() {
+        CalculationContext state = BaseCombatState.baseState();
+        EquipmentSlot bow = state.getEquipment().getMainhand();
+        bow.setTitle("Bow of the Last Guardian");
+        bow.setClazz(CombatStyles.RANGED);
+        bow.setSlot(Slots.TWOHANDED);
+        bow.setDamageTier(95);
+        bow.getEffect().add(Effect.SHARDABLE);
+        state.getEquipment().getAmmo().setDamageTier(90);
+        state.getBuffs().getBuffStacks().put(BuffId.PERFECTEQUILIBRIUMSTACKS, 7);
+        return state;
     }
 
     private static CalculationContext staffAndBloodTitheState() {

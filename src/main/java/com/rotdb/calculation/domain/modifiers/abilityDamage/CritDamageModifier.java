@@ -23,7 +23,7 @@ public class CritDamageModifier implements Modifier {
             }
 
             if ((ability.getId() == AbilityId.SHADOWTENDRILS || ability.getId() == AbilityId.SMOKETENDRILS)
-                    && hit.getType() != HitType.INSTABILITY) {
+                    && hit.getType() == HitType.BASE) {
                 hit.setCurrentMin(hit.getCritMin());
                 hit.setCurrentMax(hit.getCritMax());
                 hit.setCurrentDamage((hit.getCurrentMin() + hit.getCurrentMax()) / 2);
