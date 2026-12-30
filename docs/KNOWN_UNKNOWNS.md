@@ -83,3 +83,39 @@ Would resolve with:
 
 Status:
 - unresolved
+
+### Hit chance: known bugs to fix, and whether conjures ignore it
+
+Why it matters:
+- Hit chance scales every hit once a target is selected. With no target it is normally 100%, so these were set aside on
+  2026-12-30 until hit chance becomes relevant.
+
+Known bugs, with what the RuneScape Wiki says (read 2026-12-30):
+- Every selected target gets 60 affinity. `TargetContextMapper` reads the combat style before it is set. It should use
+  the target's own affinity for the weapon's style.
+- Flat bonuses count for a tenth of their value in `HitChanceResolver`. Nightmare gauntlets give Snipe 2.5%, not 25%.
+- Balmung gives 45, or 3 when upgraded. It should give 30, or 45 when upgraded (`WeaponAddResolver`).
+- Keris gives its bonus against every target. It should need the `KERIS` target tag, or `CONSECRATEDKERIS` for the
+  consecrated version (`WeaponAddResolver`).
+- Reaver's ring has no penalty. It should lower hit chance by 5% of its value, so 50% becomes 47.5%.
+- Affinity debuffs add up without a limit. The total should stop at +10 (`AffinityResolver`).
+- Conjures lose damage to hit chance. The wiki's Hit chance page says they ignore it (`HitChanceModifier`).
+
+Evidence checked:
+- `HitChanceModifierTests` has 38 cases from the wiki. 15 fail, all because of the bugs above, so the class is disabled.
+  Remove its `@Disabled` line when starting on hit chance.
+- Target data: in a sample of 150 targets, about 60% of affinity values were 5 lower than the wiki's. On the live site,
+  Kree'arra, General Graardor and Commander Zilyana have no affinities.
+
+Conflicting evidence:
+- Darklight and Silverlight: wiki pages give anywhere from 20% to 35% against demons. The calculator uses 2.
+
+Would resolve with:
+- Conjures, in game: at Necromancy 50 with a tier 50 death guard and lantern, attack a target where the target panel shows
+  under 75% hit chance. Conjure a Skeleton Warrior and compare its first hit with ability damage. 22%-28% means conjures
+  ignore hit chance; clearly less means they don't. Training dummies are too easy to hit for this.
+- Darklight or Silverlight, in game: compare the hit chance shown on a demon with and without the weapon's bonus.
+- A refresh of target affinities from the wiki, done together with the affinity fix.
+
+Status:
+- unresolved
