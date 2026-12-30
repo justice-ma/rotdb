@@ -15,7 +15,8 @@ public class AbilitySpecificModifier implements Modifier {
         for (int i = 0; i < hits; i++) {
             AbilityHitsContext hit = context.getAbility().getHits().get(i);
 
-            double mult = AbilitySpecificResolver.resolve(context, hit, i);
+            // A surge is its own cast, so it doesn't get the ability's own multipliers.
+            double mult = hit.getType() == HitType.INSTABILITY ? 1 : AbilitySpecificResolver.resolve(context, hit, i);
 
             if (mult != 1.0) {
                 hit.calculateDamages(mult);
