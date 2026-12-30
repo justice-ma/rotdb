@@ -104,6 +104,7 @@ public class ContextBuilder {
 
         context.setPrayer(PrayerResolver.resolve(context));
         context.setHitCapMode(request.getHitCapMode());
+        context.setTargetFacingAway(request.isTargetFacingAway());
         return context;
     }
 

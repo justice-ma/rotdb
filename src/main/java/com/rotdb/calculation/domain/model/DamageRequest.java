@@ -22,6 +22,7 @@ public class DamageRequest {
     private SpellContext spell;
     private HitCapMode hitCapMode = HitCapMode.CAP_30000;
     private Integer baseAbilityDamage = null;
+    private boolean targetFacingAway = true;
     
     public DamageRequest() {};
 
@@ -131,5 +132,17 @@ public class DamageRequest {
 
     public void setBaseAbilityDamage(Integer baseAbilityDamage) {
         this.baseAbilityDamage = baseAbilityDamage;
+    }
+
+    public boolean isTargetFacingAway() {
+        return targetFacingAway;
+    }
+
+    /**
+     * Whether the target is facing away from the player, which some effects need. The calculator assumes it is.
+     * The simulator should always set this from the rotation.
+     */
+    public void setTargetFacingAway(boolean targetFacingAway) {
+        this.targetFacingAway = targetFacingAway;
     }
 }
