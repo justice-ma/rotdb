@@ -3,6 +3,7 @@ package com.rotdb.calculation.domain.modifiers.abilityDamage;
 import com.rotdb.shared.ability.AbilityId;
 import com.rotdb.shared.combat.domain.model.context.AbilityContext;
 import com.rotdb.shared.combat.domain.model.context.AbilityHitsContext;
+import com.rotdb.shared.combat.domain.model.enums.HitType;
 import com.rotdb.calculation.domain.model.context.CalculationContext;
 import com.rotdb.calculation.domain.resolvers.Debug;
 import com.rotdb.calculation.domain.modifiers.Modifier;
@@ -21,7 +22,8 @@ public class CritDamageModifier implements Modifier {
                 hit.setCritAndNonDamages(0, 0, 0, 0);
             }
 
-            if (ability.getId() == AbilityId.SHADOWTENDRILS || ability.getId() == AbilityId.SMOKETENDRILS) {
+            if ((ability.getId() == AbilityId.SHADOWTENDRILS || ability.getId() == AbilityId.SMOKETENDRILS)
+                    && hit.getType() != HitType.INSTABILITY) {
                 hit.setCurrentMin(hit.getCritMin());
                 hit.setCurrentMax(hit.getCritMax());
                 hit.setCurrentDamage((hit.getCurrentMin() + hit.getCurrentMax()) / 2);

@@ -26,6 +26,7 @@ public class AggregationModifier implements Modifier {
         double maxCoeff = 0;
 
         int hits = context.getAbility().getHits().size();
+        boolean surgesGuaranteed = context.getAbility().getHits().stream().anyMatch(AbilityHitsContext::isForcedCrit);
 
         for (int i = 0; i < hits; i++) {
             AbilityHitsContext hit = context.getAbility().getHits().get(i);
@@ -67,7 +68,7 @@ public class AggregationModifier implements Modifier {
                 hit.setNonCritMax((int) (hit.getNonCritMax() * w));
                 hit.setNonCritDamage((int) (hit.getNonCritDamage() * w));
 
-                if (hit.isForcedCrit()) {
+                if (surgesGuaranteed) {
                     min += hit.getCurrentMin();
                     nonCritMin += hit.getNonCritMin();
                     nonCritMax += hit.getNonCritMax();

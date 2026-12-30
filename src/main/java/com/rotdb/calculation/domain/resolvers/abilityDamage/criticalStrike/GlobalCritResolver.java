@@ -126,21 +126,7 @@ public class GlobalCritResolver {
             }
         }
 
-        if (buff.has(BuffId.CONCENTRATEDBLASTBUFF)  && mainhand.getClazz() == CombatStyles.MAGIC) {
-            if (buff.has(BuffId.RUNICCHARGE)) {
-                criticalStrikeChance += 0.45;
-            } else {
-                criticalStrikeChance += 0.15;
-            }
-        }
-
-        if (buff.has(BuffId.GREATERCONCENTRATEDBLASTBUFF)  && mainhand.getClazz() == CombatStyles.MAGIC) {
-            if (buff.has(BuffId.RUNICCHARGE)) {
-                criticalStrikeChance += 0.51;
-            } else {
-                criticalStrikeChance += 0.21;
-            }
-        }
+        criticalStrikeChance += concentratedBlastChance(buff, mainhand);
 
         if (buff.has(BuffId.FURYBUFF) && mainhand.getClazz() == CombatStyles.MELEE) criticalStrikeChance += 0.25;
 
@@ -153,5 +139,16 @@ public class GlobalCritResolver {
         }
 
         return new CritBonus(criticalStrikeChance, criticalStrikeDamage);
+    }
+
+    /** The crit chance Concentrated Blast gives the next ability, which uses it up, so surges don't get it. */
+    public static double concentratedBlastChance(BuffContext buff, EquipmentSlot mainhand) {
+        if (mainhand.getClazz() != MAGIC) return 0;
+
+        boolean runicCharge = buff.has(BuffId.RUNICCHARGE);
+        double chance = 0;
+        if (buff.has(BuffId.CONCENTRATEDBLASTBUFF)) chance += runicCharge ? 0.45 : 0.15;
+        if (buff.has(BuffId.GREATERCONCENTRATEDBLASTBUFF)) chance += runicCharge ? 0.51 : 0.21;
+        return chance;
     }
 }
