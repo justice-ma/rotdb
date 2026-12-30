@@ -148,8 +148,8 @@ Status:
 ### Dragonstone bolts: which boosts raise the dragonfire hit
 
 Why it matters:
-- `DragonfireInjector` adds the dragonfire hit after every other boost and only applies Vulnerability to it. If other
-  boosts on the target count too, dragonstone bolts show too little damage.
+- `DragonfireInjector` adds the dragonfire hit after every other boost and only applies Vulnerability and
+  Curse to it. If other boosts on the target count too, dragonstone bolts show too little damage.
 
 Evidence checked:
 - In game on 2026-12-30, at 1266 ability damage in min hit mode: the hit is 1898, twice the shot it came from.

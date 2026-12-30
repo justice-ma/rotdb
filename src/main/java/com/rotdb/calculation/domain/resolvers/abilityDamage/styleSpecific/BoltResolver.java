@@ -1,7 +1,6 @@
 package com.rotdb.calculation.domain.resolvers.abilityDamage.styleSpecific;
 
 import com.rotdb.calculation.domain.model.context.CalculationContext;
-import com.rotdb.shared.combat.domain.model.context.AbilityHitsContext;
 import com.rotdb.shared.combat.domain.model.context.TargetContext;
 import com.rotdb.shared.combat.domain.model.enums.BuffId;
 import com.rotdb.shared.combat.domain.model.enums.CombatStyles;
@@ -31,7 +30,7 @@ public class BoltResolver {
     }
 
     /** Opal and ruby bolts add a share of ability damage, however little the hit deals. */
-    public static void addAbilityDamage(CalculationContext context, AbilityHitsContext hit) {
+    public static FlatAdd resolveFlatAdd(CalculationContext context) {
         int abilityDamage = context.getDamage().getBaseDamage();
         int min = 0;
         int max = 0;
@@ -47,20 +46,14 @@ public class BoltResolver {
         }
 
         double chance = triggerChance(context);
-        hit.setCurrentMin(hit.getCurrentMin() + (int) (min * chance));
-        hit.setCurrentMax(hit.getCurrentMax() + (int) (max * chance));
-        hit.setCurrentDamage((hit.getCurrentMin() + hit.getCurrentMax()) / 2);
+        return new FlatAdd((int) (min * chance), (int) (max * chance));
     }
 
-    /**
-     * Dragonstone bolts hit a second time for 200% of the attack. The amount is set here and the hit is added near the
-     * end, so later bonuses such as Death's Swiftness don't raise it.
-     */
-    public static void setDragonfire(CalculationContext context, AbilityHitsContext hit) {
-        if (!hasBolts(context, Effect.DRAGONSTONEE) || context.getTarget().isImmuneToDragonfire()) return;
+    /** How much of the hit dragonstone bolts deal again as dragonfire: 200%, or nothing against dragons. */
+    public static double resolveDragonfire(CalculationContext context) {
+        if (!hasBolts(context, Effect.DRAGONSTONEE) || context.getTarget().isImmuneToDragonfire()) return 0;
 
-        double share = 2 * triggerChance(context);
-        hit.setDragonfireDamages((int) (hit.getCurrentMin() * share), (int) (hit.getCurrentMax() * share));
+        return 2 * triggerChance(context);
     }
 
     /** The chance the user entered, or the bolt's own chance if they didn't enter one. */

@@ -171,6 +171,20 @@ class StyleSpecificModifierTests {
     }
 
     /**
+     * The dragonfire hit gets 5% from <a href="https://runescape.wiki/w/Curse">Curse</a>, or 10% from Vulnerability, which
+     * overrides it. {@link TrainingDummyReadingTests} checks Vulnerability against the game. Curse is based on the game
+     * applying both in the same place. This runs without the step that boosts the shot itself.
+     */
+    @ParameterizedTest(name = "{0}: dragonfire x{1}")
+    @CsvSource({"CURSED, 2.1", "VULNED, 2.2", "CURSED VULNED, 2.2"})
+    void curseAndVulnerabilityBoostTheDragonfireHit(String debuffs, double multiplier) {
+        CalculationContext context = withBolts(contextFor(AbilityId.SNIPE), Effect.DRAGONSTONEE, 100);
+        for (String debuff : debuffs.split(" ")) context.getBuffs().getBuffSet().add(BuffId.valueOf(debuff));
+
+        assertTotal(context, 1 + multiplier, 0, 0);
+    }
+
+    /**
      * The default target and the "Training dummy" have every kind of monster's tag so that all bonuses apply. They
      * aren't immune like dragons, and count as weak to magic.
      */

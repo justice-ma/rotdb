@@ -122,6 +122,18 @@ class TrainingDummyReadingTests {
         assertEquals(2087, hits.get(1).getHitMinNonCrit());
     }
 
+    /** Same setup, with a normal scrimshaw of cruelty. It boosts the shot but not the dragonfire hit. */
+    @Test
+    void crueltyScrimshawDoesNotBoostTheDragonfireHit() {
+        CalculationContext state = boltState(Effect.DRAGONSTONEE, 100, null);
+        state.getEquipment().getPocket().getEffect().add(Effect.CRUELTYSCRIM);
+
+        List<HitResult> hits = calculate(AbilityId.RAPIDFIRE, state, 1266);
+
+        assertEquals(996, hits.get(0).getHitMinNonCrit());
+        assertEquals(1898, hits.get(1).getHitMinNonCrit());
+    }
+
     /**
      * Same setup, in max hit mode. The dragonfire hit is twice the shot before its critical strike. Diamond was read
      * with Death's Swiftness, and shows that the fixed and variable parts of damage are boosted separately.
