@@ -87,6 +87,25 @@ class TrainingDummyReadingTests {
     }
 
     /**
+     * Read on a developer world on 2026-12-30: level 120, Precise 6 on a tier 90 main hand, no potions, prayers or other
+     * gear. Precise would push Overpower's minimum past its maximum of 6765, so the game stops it one below.
+     */
+    @ParameterizedTest(name = "{0}: {1}")
+    @CsvSource({"BACKHAND, 1239", "OVERPOWER, 6764"})
+    void preciseMinimumHits(AbilityId ability, int hit) {
+        CalculationContext state = BaseCombatState.baseState();
+        state.getPerks().getPerk().put(Perks.PRECISE, 6);
+        EquipmentSlot mainhand = state.getEquipment().getMainhand();
+        mainhand.setClazz(CombatStyles.MELEE);
+        mainhand.setSlot(Slots.MAINHAND);
+        mainhand.setDamageTier(90);
+
+        List<HitResult> hits = calculate(ability, state);
+
+        assertEquals(List.of(hit), hits.stream().map(HitResult::getHitMinNonCrit).toList());
+    }
+
+    /**
      * Read on the live game on 2026-12-30, because the developer world didn't have the bolt update of 2026-12-14 yet.
      * Main-hand Blightbound crossbow, master ranged cape and Nightblood ring, no relevant perks. The game showed 1266
      * ability damage, or 1318 with an elder overload. The dummy was at full life for ruby, and weak to magic for pearl.
