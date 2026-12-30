@@ -144,3 +144,29 @@ Would resolve with:
 
 Status:
 - unresolved
+
+### Dragonstone bolts: which boosts raise the dragonfire hit
+
+Why it matters:
+- `DragonfireInjector` adds the dragonfire hit after every other boost and only applies Vulnerability to it. If other
+  boosts on the target count too, dragonstone bolts show too little damage.
+
+Evidence checked:
+- In game on 2026-12-30, at 1266 ability damage in min hit mode: the hit is 1898, twice the shot it came from.
+  Vulnerability raises it to 2087. Death's Swiftness doesn't change it. It didn't crit in about 25 procs. A normal
+  scrimshaw of cruelty doesn't change it either, though it raised the Rapid Fire hit from 949 to 996.
+- Curse counts too, for 5% (1992). The game applies it at the same time and place as Vulnerability, which the project owner
+  checked earlier and the wiki's Ability damage page agrees with. The dragonfire hit itself wasn't read with Curse.
+- The RuneScape Wiki's Dragonstone bolts (e) page (read 2026-12-30): Metamorphosis and the scrimshaw of the elements don't
+  raise it, and it doesn't trigger Soul Split. The page doesn't mention Vulnerability or other boosts on the target.
+
+Conflicting evidence:
+- None.
+
+Would resolve with:
+- In game, with the same setup, one boost at a time. An unchanged 1898 means the boost doesn't count.
+  - Haunted, the Infernal Puzzle Box, Cryptbloom's Croesus Deathspores, Guardian's Triumph and the slayer perks and
+    sigils (dragon slayer can't matter, because dragons are immune).
+
+Status:
+- unresolved

@@ -23,8 +23,13 @@ public class AbilityRangeModifier implements Modifier {
             }
 
             if (!hit.isRangeCalculated() || hit.isNeedsRangeRecalc()) {
-                hit.setCurrentMin((int) (context.getDamage().getBaseDamage() * hit.getMin()));
-                hit.setCurrentMax((int) (context.getDamage().getBaseDamage() * hit.getMax()));
+                // The game splits damage into a fixed part, the minimum, and a variable part on top, and rounds each down.
+                // The tiny addition stops 85% - 75% from landing just below 10%.
+                int abilityDamage = context.getDamage().getBaseDamage();
+                int fixed = (int) (abilityDamage * hit.getMin());
+                int variable = (int) (abilityDamage * (hit.getMax() - hit.getMin()) + 1e-6);
+                hit.setCurrentMin(fixed);
+                hit.setCurrentMax(fixed + variable);
                 hit.setCurrentDamage((hit.getCurrentMin() + hit.getCurrentMax()) / 2);
 
                 hit.setRangeCalculated(true);

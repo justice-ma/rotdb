@@ -49,6 +49,23 @@ class AbilityRangeModifierTests {
         assertEquals(maxPercent, hit.getMax() * 100, 1e-9);
     }
 
+    /**
+     * The game splits damage into a fixed and a variable part, as on
+     * <a href="https://runescape.wiki/w/Ability_damage">Ability damage</a>, and rounds each down. Rapid Fire is 75%
+     * fixed plus 10% variable. The first row was read in game, see {@link TrainingDummyReadingTests}.
+     */
+    @ParameterizedTest(name = "{0} ability damage: {1}-{2}")
+    @CsvSource({"1266, 949, 1075", "1270, 952, 1079"})
+    void theFixedAndVariablePartsAreRoundedSeparately(int abilityDamage, int min, int max) {
+        CalculationContext context = contextFor(AbilityId.RAPIDFIRE);
+        context.getDamage().setBaseDamage(abilityDamage);
+
+        AbilityHitsContext hit = hitsAfterModifier(context).getFirst();
+
+        assertEquals(min, hit.getCurrentMin());
+        assertEquals(max, hit.getCurrentMax());
+    }
+
     /** Each stack adds 18%-22% to each hit. {@link TrainingDummyReadingTests} checks the minimum against the game. */
     @Test
     void primordialIceRaisesBothIcyTempestHits() {

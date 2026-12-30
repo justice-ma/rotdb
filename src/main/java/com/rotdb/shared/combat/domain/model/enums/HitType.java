@@ -5,5 +5,6 @@ public enum HitType {
     INSTABILITY,
     SPLITSOUL,
     PERFECTEQUILIBRIUM,
+    DRAGONFIRE,
     POISON
 }

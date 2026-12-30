@@ -8,12 +8,16 @@ import com.rotdb.shared.ability.AbilityId;
 import com.rotdb.shared.combat.domain.model.enums.BuffId;
 import com.rotdb.shared.combat.domain.model.enums.CombatStyles;
 import com.rotdb.shared.combat.domain.model.enums.Effect;
+import com.rotdb.shared.combat.domain.model.enums.Perks;
 import com.rotdb.shared.combat.domain.model.enums.Slots;
+import com.rotdb.shared.combat.domain.model.enums.Spells;
 import com.rotdb.shared.combat.domain.model.equipment.EquipmentSlot;
 import com.rotdb.shared.combat.domain.model.player.SpellContext;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -49,7 +53,115 @@ class TrainingDummyReadingTests {
         assertEquals(List.of(firstHit, secondHit), hits.stream().map(HitResult::getHitMinNonCrit).toList());
     }
 
+    /**
+     * Read on a developer world on 2026-12-30, standing behind the dummy: level 120, Flanking 4 on a tier 90 main hand,
+     * no potions, prayers or other gear. Impact used Air Surge, Binding Shot used Ascension bolts, and the second Soul
+     * Strike added a tier 90 lantern.
+     */
+    @ParameterizedTest(name = "{1}, off-hand tier {2}: {4}")
+    @CsvSource({
+            "MELEE, BACKHAND, 0, 0, 2930",
+            "MAGIC, IMPACT, 0, 0, 2004",
+            "RANGED, BINDINGSHOT, 0, 90, 2004",
+            "NECROMANCY, SOULSTRIKE, 0, 0, 4165",
+            "NECROMANCY, SOULSTRIKE, 90, 0, 6247"
+    })
+    void flankingMinimumHits(CombatStyles style, AbilityId ability, int offhandTier, int ammoTier, int hit) {
+        CalculationContext state = BaseCombatState.baseState();
+        state.getPerks().getPerk().put(Perks.FLANKING, 4);
+        EquipmentSlot mainhand = state.getEquipment().getMainhand();
+        mainhand.setClazz(style);
+        mainhand.setSlot(Slots.MAINHAND);
+        mainhand.setDamageTier(90);
+        state.getEquipment().getAmmo().setDamageTier(ammoTier);
+        if (offhandTier > 0) {
+            EquipmentSlot offhand = state.getEquipment().getOffhand();
+            offhand.setId(1L);
+            offhand.setClazz(style);
+            offhand.setDamageTier(offhandTier);
+        }
+
+        List<HitResult> hits = calculate(ability, state);
+
+        assertEquals(List.of(hit), hits.stream().map(HitResult::getHitMinNonCrit).toList());
+    }
+
+    /**
+     * Read on the live game on 2026-12-30, because the developer world didn't have the bolt update of 2026-12-14 yet.
+     * Main-hand Blightbound crossbow, master ranged cape and Nightblood ring, no relevant perks. The game showed 1266
+     * ability damage, or 1318 with an elder overload. The dummy was at full life for ruby, and weak to magic for pearl.
+     */
+    @ParameterizedTest(name = "{2} on {1}, {3}: {4} becomes {5}")
+    @CsvSource({
+            "1318, RAPIDFIRE, DRAGONSTONEE, , 988, 988 1976",
+            "1266, RAPIDFIRE, DRAGONSTONEE, DEATHSWIFTNESS, 1423, 1423 1898",
+            "1318, RANGEDAUTO, RUBYE, , 1186, 6458",
+            "1266, RAPIDFIRE, DIAMONDE, , 949, 2135",
+            "1266, RAPIDFIRE, DIAMONDE, DEATHSWIFTNESS, 1423, 3202",
+            "1266, RAPIDFIRE, ONYXE, , 949, 1423",
+            "1266, RAPIDFIRE, ONYXE, DEATHSWIFTNESS, 1423, 2134",
+            "1266, RAPIDFIRE, SAPPHIREE, , 949, 1423",
+            "1266, RAPIDFIRE, PEARLE, , 949, 2135",
+            "1266, RAPIDFIRE, OPALE, , 949, 1518"
+    })
+    void enchantedBoltMinimumHits(int abilityDamage, AbilityId ability, Effect bolts, BuffId buff, int ordinaryHit,
+                                  String triggeredHits) {
+        List<HitResult> ordinary = calculate(ability, boltState(bolts, 0, buff), abilityDamage);
+        List<HitResult> triggered = calculate(ability, boltState(bolts, 100, buff), abilityDamage);
+
+        assertEquals(ordinaryHit, ordinary.getFirst().getHitMinNonCrit());
+        List<Integer> expected = Arrays.stream(triggeredHits.split(" ")).map(Integer::valueOf).toList();
+        assertEquals(expected, triggered.stream().limit(expected.size()).map(HitResult::getHitMinNonCrit).toList());
+    }
+
+    /** Same setup. Only the dragonfire hit was read. */
+    @Test
+    void vulnerabilityBoostsTheDragonfireHit() {
+        List<HitResult> hits = calculate(AbilityId.RAPIDFIRE, boltState(Effect.DRAGONSTONEE, 100, BuffId.VULNED), 1266);
+
+        assertEquals(2087, hits.get(1).getHitMinNonCrit());
+    }
+
+    /**
+     * Same setup, in max hit mode. The dragonfire hit is twice the shot before its critical strike. Diamond was read
+     * with Death's Swiftness, and shows that the fixed and variable parts of damage are boosted separately.
+     */
+    @Test
+    void enchantedBoltMaximumHits() {
+        List<HitResult> dragonstone = calculate(AbilityId.RAPIDFIRE, boltState(Effect.DRAGONSTONEE, 100, null), 1266);
+        List<HitResult> opal = calculate(AbilityId.RAPIDFIRE, boltState(Effect.OPALE, 100, null), 1266);
+        List<HitResult> diamond = calculate(
+                AbilityId.RAPIDFIRE, boltState(Effect.DIAMONDE, 100, BuffId.DEATHSWIFTNESS), 1266);
+
+        assertEquals(1612, dragonstone.get(0).getHitMaxCrit());
+        assertEquals(2150, dragonstone.get(1).getHitMaxCrit());
+        assertEquals(2655, opal.getFirst().getHitMaxCrit());
+        assertEquals(5439, diamond.getFirst().getHitMaxCrit());
+    }
+
+    private static CalculationContext boltState(Effect bolts, int triggerChance, BuffId buff) {
+        CalculationContext state = BaseCombatState.baseState();
+        state.getEquipment().getMainhand().setClazz(CombatStyles.RANGED);
+        state.getEquipment().getMainhand().setSlot(Slots.MAINHAND);
+        state.getEquipment().getAmmo().getEffect().add(bolts);
+        state.getBuffs().getBuffStacks().put(BuffId.BOLTPROCCHANCE, triggerChance);
+        if (buff != null) state.getBuffs().getBuffSet().add(buff);
+        if (bolts == Effect.PEARLE) state.getTarget().setWeakness(CombatStyles.MAGIC);
+        return state;
+    }
+
     private static List<HitResult> calculate(AbilityId ability, CalculationContext state) {
+        return new CalculationEngine().calculateAbilityDamageFromStart(requestFor(ability, state)).getHit();
+    }
+
+    /** Starts from the ability damage shown in game instead of working it out from the equipment. */
+    private static List<HitResult> calculate(AbilityId ability, CalculationContext state, int abilityDamage) {
+        DamageRequest request = requestFor(ability, state);
+        request.setBaseAbilityDamage(abilityDamage);
+        return new CalculationEngine().calculateAbilityDamageFromBaseAbilityDamage(request).getHit();
+    }
+
+    private static DamageRequest requestFor(AbilityId ability, CalculationContext state) {
         DamageRequest request = new DamageRequest();
         request.setAbilityId(ability);
         request.setEquipment(state.getEquipment());
@@ -59,7 +171,9 @@ class TrainingDummyReadingTests {
         request.setPerks(state.getPerks());
         request.setFamiliar(state.getFamiliar());
         request.setSelectedPrayers(state.getPrayer());
-        request.setSpell(new SpellContext());
-        return new CalculationEngine().calculateAbilityDamageFromStart(request).getHit();
+        SpellContext spell = new SpellContext();
+        if (state.getEquipment().getMainhand().getClazz() == CombatStyles.MAGIC) spell.setSpell(Spells.AIRSURGE);
+        request.setSpell(spell);
+        return request;
     }
 }

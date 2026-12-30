@@ -4,6 +4,7 @@ import com.rotdb.shared.combat.domain.model.context.TargetContext;
 import com.rotdb.shared.combat.domain.model.enums.CombatStyles;
 import com.rotdb.shared.combat.domain.model.enums.TargetTags;
 import com.rotdb.shared.combat.domain.model.equipment.EquipmentModel;
+import com.rotdb.calculation.persistence.entity.TargetEntity;
 import com.rotdb.calculation.persistence.repository.TargetRepository;
 import org.springframework.stereotype.Component;
 
@@ -59,6 +60,9 @@ public class TargetContextMapper {
             target.setAffinity(60);
         }
 
+        target.setWeakness(weakness(entity));
+        target.setAllBonusesApply("Training dummy".equals(targetRequest));
+
         if (entity.getTags() != null) {
             target.setTags(entity.getTags());
         } else {
@@ -99,7 +103,21 @@ public class TargetContextMapper {
         target.setDefence(1);
         target.setAffinity(90);
         target.setTags(EnumSet.allOf(TargetTags.class));
+        target.setAllBonusesApply(true);
         target.setSize(clampSize(resolvedSize));
+    }
+
+    /** The style with the highest affinity, or null if it's unknown or no style stands out. */
+    private CombatStyles weakness(TargetEntity entity) {
+        if (entity.getAffMelee() == null || entity.getAffRanged() == null || entity.getAffMagic() == null) return null;
+
+        int melee = entity.getAffMelee();
+        int ranged = entity.getAffRanged();
+        int magic = entity.getAffMagic();
+        if (melee > ranged && melee > magic) return CombatStyles.MELEE;
+        if (ranged > melee && ranged > magic) return CombatStyles.RANGED;
+        if (magic > melee && magic > ranged) return CombatStyles.MAGIC;
+        return null;
     }
 
     private int clampSize(int size) {

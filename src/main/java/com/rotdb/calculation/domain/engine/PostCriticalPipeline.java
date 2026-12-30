@@ -31,6 +31,7 @@ public final class PostCriticalPipeline {
                 new BloatInjector(),
                 new SplitSoulInjector(),
                 new NpcModifier(),
+                new DragonfireInjector(),
                 new HitCapModifier(),
                 new AggregationModifier()
         );

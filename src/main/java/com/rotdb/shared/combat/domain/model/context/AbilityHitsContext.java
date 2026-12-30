@@ -5,7 +5,7 @@ import com.rotdb.shared.combat.domain.model.enums.HitType;
 
 public class AbilityHitsContext {
     private int parentIndex, critMin, critMax, critDamage, nonCritMin, nonCritMax, nonCritDamage, currentDamage,
-            currentMin, currentMax, bolgMin, bolgMax, bolgDamage, hitTiming;
+            currentMin, currentMax, bolgMin, bolgMax, bolgDamage, dragonfireMin, dragonfireMax, hitTiming;
     private double min, max, critChanceModifier, critDamageModifier, minCritDamage, maxCritDamage, averageCritDamage, expectedOccurences;
     private boolean dot, needsRangeRecalc, rangeCalculated, forcedCrit;
     private AbilityTier tier;
@@ -61,10 +61,28 @@ public class AbilityHitsContext {
         setNonCritDamage((getNonCritMin() + getNonCritMax()) / 2);
     }
 
+    /**
+     * Boosts damage that hasn't been rolled yet. Until then the game keeps the fixed part, the minimum, apart from the
+     * variable part on top, and rounds each down. The tiny addition stops 200 x 1.15 from landing just below 230.
+     * For boosts after the roll, use {@link #calculateDamages}.
+     */
+    public void boostBeforeRoll(double mod) {
+        int fixed = (int) (currentMin * mod + 1e-6);
+        int variable = (int) ((currentMax - currentMin) * mod + 1e-6);
+        setCurrentMin(fixed);
+        setCurrentMax(fixed + variable);
+        setCurrentDamage((getCurrentMin() + getCurrentMax()) / 2);
+    }
+
     public void setBolgDamages (int damage, int max, int min) {
         this.bolgDamage = damage;
         this.bolgMax = max;
         this.bolgMin = min;
+    }
+
+    public void setDragonfireDamages(int min, int max) {
+        this.dragonfireMin = min;
+        this.dragonfireMax = max;
     }
 
     public void setCritAndNonDamages (double critChance, double minCritDamage, double maxCritDamage, double averageCritDamage) {
@@ -95,6 +113,9 @@ public class AbilityHitsContext {
         this.bolgMin = 0;
         this.bolgMax = 0;
         this.bolgDamage = 0;
+
+        this.dragonfireMin = 0;
+        this.dragonfireMax = 0;
 
         this.rangeCalculated = false;
         this.needsRangeRecalc = true;
@@ -248,6 +269,14 @@ public class AbilityHitsContext {
 
     public void setBolgDamage(int bolgDamage) {
         this.bolgDamage = bolgDamage;
+    }
+
+    public int getDragonfireMin() {
+        return dragonfireMin;
+    }
+
+    public int getDragonfireMax() {
+        return dragonfireMax;
     }
 
     public int getHitTiming() {

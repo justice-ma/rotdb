@@ -18,7 +18,7 @@ public class StyleSpecificModifier implements Modifier {
             AbilityHitsContext hit = context.getAbility().getHits().get(i);
             if (!hit.isDot()) {
                 double mod = StyleSpecificAggregator.resolve(context);
-                hit.calculateDamages(mod);
+                hit.boostBeforeRoll(mod);
 
                 RangedStyleEffects.apply(context, hit);
                 Debug.stageRow(context, i, hit);

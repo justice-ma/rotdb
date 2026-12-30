@@ -34,6 +34,7 @@ public class AggregationModifier implements Modifier {
             if (hit.getType() == HitType.BASE ||
                     hit.getType() == HitType.SPLITSOUL ||
                     hit.getType() == HitType.PERFECTEQUILIBRIUM ||
+                    hit.getType() == HitType.DRAGONFIRE ||
                     hit.getType() == HitType.POISON) {
                 min += hit.getCurrentMin();
                 max += hit.getCurrentMax();

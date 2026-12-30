@@ -15,7 +15,7 @@ public class MultiplicativeModifier implements Modifier {
             AbilityHitsContext hit = context.getAbility().getHits().get(i);
             if (!hit.isDot()) {
                 double mod = MultiplicativeResolver.resolve(context, hit);
-                hit.calculateDamages(mod);
+                hit.boostBeforeRoll(mod);
             }
             Debug.stageRow(context, i, hit);
         }

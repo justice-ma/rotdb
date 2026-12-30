@@ -16,7 +16,7 @@ public class AdditiveModifier implements Modifier {
             AbilityHitsContext hit = context.getAbility().getHits().get(i);
             if (!hit.isDot()) {
                 double mod = AdditiveResolver.resolve(context, i);
-                hit.calculateDamages(mod);
+                hit.boostBeforeRoll(mod);
             }
             if (context.debug) Debug.stageRow(context, i, hit);
         }
