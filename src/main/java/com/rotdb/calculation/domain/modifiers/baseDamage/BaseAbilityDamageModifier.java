@@ -43,10 +43,10 @@ public final class BaseAbilityDamageModifier implements Modifier{
         int eq = perks.has(Perks.EQUILIBRIUM) ? perks.rank(Perks.EQUILIBRIUM) : 0;
         int mhTier = equipment.getMainhand().getDamageTier();
         int ohTier = dw ? equipment.getOffhand().getDamageTier() : 0;
-        int ammoTier = style == CombatStyles.MAGIC ? context.getSpellContext().getSpell().getDamageTier() :
+        double ammoTier = style == CombatStyles.MAGIC ? context.getSpellContext().getSpell().getDamageTier() :
                 context.getEquipment().getAmmo().getDamageTier();
         ammoTier = effectiveAmmoTier(style, equipment.getMainhand().getStyle(), equipment.getMainhand().getType(),
-                mhTier, ohTier, ammoTier);
+                twoHanded, mhTier, ohTier, ammoTier);
 
         if (equipment.getMainhand().getEffect().contains(Effect.SHARDABLE) && buffs.getBuffSet().contains(BuffId.SHARDOFGENESIS)) {
             mhTier += 5;
@@ -64,7 +64,7 @@ public final class BaseAbilityDamageModifier implements Modifier{
 
     private int resolveBase(CombatStyles style, boolean dw, boolean twoHanded,
                             int s, double bonus, int mhTier, int ohTier,
-                            int er, int ammoTier, int eq) {
+                            int er, double ammoTier, int eq) {
         return switch (style) {
             case MELEE -> dw
                     ? MeleeBaseDamageResolver.dualWield(s, bonus, mhTier, ohTier, er, eq)
@@ -90,8 +90,9 @@ public final class BaseAbilityDamageModifier implements Modifier{
         };
     }
 
-    private int effectiveAmmoTier(CombatStyles style, WeaponStyle weaponStyle, EquipmentType weaponType,
-                                  int mhTier, int ohTier, int ammoTier) {
+    /** Uses the weapon tiers before Shard of Genesis; its +5 is added to the result afterwards. */
+    private double effectiveAmmoTier(CombatStyles style, WeaponStyle weaponStyle, EquipmentType weaponType,
+                                     boolean twoHanded, int mhTier, int ohTier, double ammoTier) {
         if (style != CombatStyles.RANGED || ammoTier > 0) {
             return ammoTier;
         }
@@ -100,6 +101,8 @@ public final class BaseAbilityDamageModifier implements Modifier{
             return Math.max(mhTier, ohTier);
         }
 
-        return ammoTier;
+        // Without ammo, a two-handed ranged weapon counts as having ammo a third of its own tier. One-handed ranged
+        // weapons get nothing.
+        return twoHanded ? mhTier / 3.0 : ammoTier;
     }
 }
