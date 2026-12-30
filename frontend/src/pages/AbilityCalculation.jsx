@@ -17,6 +17,8 @@ import {
   fetchEffectiveStats,
 } from "../api/api";
 
+import { getEnchantedBolts, withoutBoltProcs } from "../enchantedBolts";
+
 import "../style/abilityPage.css";
 
 const STORAGE_KEY = "rs3-presets";
@@ -654,6 +656,9 @@ export default function AbilityCalculation({ clientId, sessionId }) {
 
   const needsMainhand = !equipmentIds.MAINHAND;
 
+  const bolts =
+    style === "RANGED" ? getEnchantedBolts(selectedEquipmentBySlot.AMMO) : null;
+
   useEffect(() => {
     if (!selectedAbility) return;
 
@@ -951,24 +956,37 @@ export default function AbilityCalculation({ clientId, sessionId }) {
     if (!base) return;
     if (!selectedAbility) return;
 
+    let ignore = false;
+
     (async () => {
       try {
         const detailedPayload = {
           ...base,
           abilityId: selectedAbility.ability,
         };
-        const res = await fetchDetailedAbilityCalculation(
-          detailedPayload,
-          clientId,
-          sessionId,
-        );
-        setDetailedResults(res);
+        const [res, noProcs] = await Promise.all([
+          fetchDetailedAbilityCalculation(detailedPayload, clientId, sessionId),
+          bolts
+            ? fetchDetailedAbilityCalculation(withoutBoltProcs(detailedPayload))
+            : null,
+        ]);
+        if (ignore) return;
+
+        setDetailedResults({
+          ...res,
+          boltName: bolts?.name,
+          hitsWithoutBoltProcs: noProcs?.hit,
+        });
         setError("");
       } catch (e) {
-        setError(e?.message ?? "Detailed calculation failed");
+        if (!ignore) setError(e?.message ?? "Detailed calculation failed");
       }
     })();
-  }, [base, selectedAbility, clientId, sessionId]);
+
+    return () => {
+      ignore = true;
+    };
+  }, [base, selectedAbility, bolts, clientId, sessionId]);
 
   return (
     <div className="ability-page">

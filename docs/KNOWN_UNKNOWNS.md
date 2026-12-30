@@ -170,3 +170,27 @@ Would resolve with:
 
 Status:
 - unresolved
+
+### Bolt proc chance: boosts and armour set effects to add
+
+Why it matters:
+- The default proc chance ignores everything that raises it, so users have to work out their own and enter it. Sirenic's and
+  Gemstone's extra procs aren't counted at all. Set aside on 2026-12-30 until the existing calculator steps are cleaned up.
+
+Evidence checked, on the RuneScape Wiki (read 2026-12-30):
+- Its table of trigger chances fits (base + 2 for the elite Seers' Village achievements) x (1 + 0.2 for the Ranged cape perk
+  + 0.5 for the Nightblood ring). With all three, 5% becomes 11.9% and 10% becomes 20.4%.
+- Sirenic, with a crossbow: 6% for the dragonstone effect with 2 pieces, or 12% for elite Sirenic. With 3 pieces, the proc is
+  dragonstone, onyx or hydrix. It only rolls when the bolt itself doesn't proc, and gets the same three boosts.
+- Gemstone, any style: dragonstone, onyx and hydrix effects at 40%, 70% or 100% of their normal chance with 3, 4 or 5 pieces.
+  It is off while a crossbow with enchanted bolts is equipped.
+
+Conflicting evidence:
+- The wiki's ruby bolt calculator multiplies by 1.12 for the Ranged cape instead of 1.2.
+
+Would resolve with:
+- Whether Sirenic's 3-piece proc picks evenly between the three bolts, from the wiki or in game.
+- Whether the boosts raise elite Sirenic's 12% in the same way. The wiki's table only covers normal Sirenic.
+
+Status:
+- unresolved

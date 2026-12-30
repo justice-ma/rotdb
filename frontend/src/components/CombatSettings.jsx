@@ -9,6 +9,7 @@ import TargetPanel from "./TargetPanel";
 import FamiliarPanel from "./FamiliarPanel";
 import PresetSelector from "./PresetSelector";
 import PotionsPanel from "./PotionPanel";
+import { getEnchantedBolts } from "../enchantedBolts";
 
 const SLOTS = [
   "MAINHAND",
@@ -216,6 +217,9 @@ export default function CombatSettings({
       pocketName.includes("scripture of amascut")
     );
   }, [selectedPocket]);
+
+  const bolts =
+    style === "RANGED" ? getEnchantedBolts(selectedEquipmentBySlot?.AMMO) : null;
 
   function setQueryForSlot(slot, value) {
     setQueries((prev) => ({ ...prev, [slot]: value }));
@@ -463,6 +467,26 @@ export default function CombatSettings({
     });
   }
 
+  // Left empty, the calculator uses the bolt's own chance
+  function updateBoltProcChance(value) {
+    setBuffs((prev) => {
+      const enabledBuffs = (prev?.enabledBuffs ?? []).filter(
+        (id) => id !== "BOLTPROCCHANCE",
+      );
+      const buffStacks = { ...prev?.buffStacks };
+      delete buffStacks.BOLTPROCCHANCE;
+
+      if (value !== "") {
+        enabledBuffs.push("BOLTPROCCHANCE");
+        buffStacks.BOLTPROCCHANCE = Math.round(
+          Math.max(0, Math.min(100, Number(value))),
+        );
+      }
+
+      return { ...prev, enabledBuffs, buffStacks };
+    });
+  }
+
   useEffect(() => {
     if (!isTwoHandedMainhand) return;
     if (!selectedEquipmentBySlot?.OFFHAND) return;
@@ -690,6 +714,23 @@ export default function CombatSettings({
                 onPick={onPickSpell}
                 onBeginEdit={onBeginEditSpell}
               />
+            ) : null}
+
+            {bolts ? (
+              <div className="slot-block">
+                <input
+                  id="bolt-proc-chance"
+                  className="slot-input"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value={buffs?.buffStacks?.BOLTPROCCHANCE ?? ""}
+                  onChange={(e) => updateBoltProcChance(e.target.value)}
+                  placeholder={`${bolts.name} proc chance (Defaults to ${bolts.defaultChance}%)`}
+                  aria-label={`${bolts.name} proc chance in percent`}
+                />
+              </div>
             ) : null}
 
             {pocketSupportsBookUptime ? (

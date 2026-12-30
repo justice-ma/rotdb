@@ -67,12 +67,16 @@ function isProcHit(hitType) {
     hitType === "PERFECTEQUILIBRIUM" ||
     hitType === "SPLITSOUL" ||
     hitType === "INSTABILITY" ||
+    hitType === "DRAGONFIRE" ||
     hitType == "INFERNO_OF_ZAMORAK"
   );
 }
 
-function buildStackedGroups(hits, metric, critMode) {
+function buildStackedGroups(hits, hitsWithoutBoltProcs, metric, critMode) {
   const groups = [];
+  const plainHits = (hitsWithoutBoltProcs ?? []).filter(
+    (hit) => !isProcHit(hit.hitType),
+  );
 
   for (const hit of hits) {
     const type = hit.hitType ?? "BASE";
@@ -83,9 +87,16 @@ function buildStackedGroups(hits, metric, critMode) {
         : getMetricValue(hit, metric, critMode);
 
     if (!isProcHit(type)) {
+      // Most bolts raise the hit itself, so their share is what's left after taking off the hit without a proc
+      const plainHit = plainHits.shift();
+      const bolt = plainHit
+        ? Math.max(0, value - getMetricValue(plainHit, metric, critMode))
+        : 0;
+
       groups.push({
         label: `Hit ${groups.length + 1}`,
-        base: value,
+        base: value - bolt,
+        bolt,
         bolg: 0,
         splitSoul: 0,
         instability: 0,
@@ -101,6 +112,7 @@ function buildStackedGroups(hits, metric, critMode) {
       groups.push({
         label: `Hit ${groups.length + 1}`,
         base: 0,
+        bolt: type === "DRAGONFIRE" ? value : 0,
         bolg: type === "PERFECTEQUILIBRIUM" ? value : 0,
         splitSoul: type === "SPLITSOUL" ? value : 0,
         instability: type === "INSTABILITY" ? value : 0,
@@ -116,6 +128,8 @@ function buildStackedGroups(hits, metric, critMode) {
       currentGroup.splitSoul += value;
     } else if (type === "INSTABILITY") {
       currentGroup.instability += value;
+    } else if (type === "DRAGONFIRE") {
+      currentGroup.bolt += value;
     } else if (type === "INFERNO_OF_ZAMORAK") {
       currentGroup.infernoOfZamorak += value;
     }
@@ -144,10 +158,12 @@ export default function AbilityStatistics({
   }, []);
 
   const hits = calculationResults?.hit ?? [];
+  const hitsWithoutBoltProcs = calculationResults?.hitsWithoutBoltProcs;
+  const boltName = calculationResults?.boltName;
 
   const groupedHits = useMemo(
-    () => buildStackedGroups(hits, metric, critMode),
-    [hits, metric, critMode],
+    () => buildStackedGroups(hits, hitsWithoutBoltProcs, metric, critMode),
+    [hits, hitsWithoutBoltProcs, metric, critMode],
   );
 
   const labels = useMemo(
@@ -166,6 +182,16 @@ export default function AbilityStatistics({
         borderWidth: 1,
         backgroundColor: "rgba(63, 185, 233, 0.30)",
         borderColor: "rgba(63, 185, 233, 0.90)",
+        borderRadius: 4,
+        maxBarThickness: 28,
+        stack: "damage",
+      },
+      {
+        label: `${boltName} Proc`,
+        data: groupedHits.map((group) => group.bolt),
+        borderWidth: 1,
+        backgroundColor: "rgba(250, 204, 21, 0.35)",
+        borderColor: "rgba(250, 204, 21, 0.95)",
         borderRadius: 4,
         maxBarThickness: 28,
         stack: "damage",
@@ -220,7 +246,7 @@ export default function AbilityStatistics({
       labels,
       datasets,
     };
-  }, [labels, groupedHits]);
+  }, [labels, groupedHits, boltName]);
 
   const baseChartOptions = {
     responsive: true,
