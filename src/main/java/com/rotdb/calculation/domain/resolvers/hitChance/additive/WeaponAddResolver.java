@@ -32,7 +32,8 @@ public class WeaponAddResolver {
             }
         }
 
-        if (mainhand.getEffect().contains(Effect.HEX)) {
+        if (mainhand.getEffect().contains(Effect.HEX) &&
+                context.getTarget().isWeakToHexWeapon(context.getEquipment().getCombatStyle())) {
             add += 10;
         }
         return add;

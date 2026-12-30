@@ -30,8 +30,8 @@ public class AbilityRangeBonusResolver {
         }
 
         if (context.getAbility().getId() == AbilityId.COMMANDPHANTOMGUARDIAN && context.getBuffs().has(BuffId.VALOUR)) {
-            min += context.getAbility().getHits().getFirst().getMin() * (0.2 * context.getBuffs().stacks(BuffId.VALOUR)) - context.getAbility().getHits().getFirst().getMin();
-            max += context.getAbility().getHits().getFirst().getMax() * (0.2 * context.getBuffs().stacks(BuffId.VALOUR)) - context.getAbility().getHits().getFirst().getMax();
+            min += context.getAbility().getHits().getFirst().getMin() * (0.2 * context.getBuffs().stacks(BuffId.VALOUR));
+            max += context.getAbility().getHits().getFirst().getMax() * (0.2 * context.getBuffs().stacks(BuffId.VALOUR));
         }
 
         if (context.getAbility().getId() == AbilityId.CONJURESKELETONWARRIOR ||

@@ -17,6 +17,13 @@ public class TargetContext {
         return tags.contains(tag);
     }
 
+    /** Whether the hexhunter bow, Inquisitor staff or Terrasaur maul gets its bonus against this target. */
+    public boolean isWeakToHexWeapon(CombatStyles weaponStyle) {
+        return weaponStyle == CombatStyles.RANGED && has(TargetTags.HEXHUNTER) ||
+                weaponStyle == CombatStyles.MAGIC && has(TargetTags.INQUISITOR) ||
+                weaponStyle == CombatStyles.MELEE && has(TargetTags.TERRASAUR);
+    }
+
     public void normalizeHp() {
         currentHp = Math.min(maxHp, currentHp);
     }
