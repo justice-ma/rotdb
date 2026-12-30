@@ -38,8 +38,8 @@ public class MeleeBleedsInjector implements Modifier {
                 double max = context.getAbility().getHits().get(1).getMax();
                 int hitTiming = hitTiming(context.getAbility().getId());
                 List<AbilityHitsContext> hits = context.getAbility().getHits();
-                hits.add(new AbilityHitsContext(min, max, true, AbilityTier.ENHANCED, context.getAbility().getHits()
-                        .get(context.getAbility().getNumberOfHits() - 1 + i).getHitTiming() + hitTiming));
+                hits.add(new AbilityHitsContext(min, max, true, AbilityTier.ENHANCED,
+                        hits.getLast().getHitTiming() + hitTiming));
             }
         }
     }
