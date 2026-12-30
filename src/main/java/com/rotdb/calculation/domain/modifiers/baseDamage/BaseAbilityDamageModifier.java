@@ -41,12 +41,16 @@ public final class BaseAbilityDamageModifier implements Modifier{
 
         int er = perks.has(Perks.ERUPTIVE) ? perks.rank(Perks.ERUPTIVE) : 0;
         int eq = perks.has(Perks.EQUILIBRIUM) ? perks.rank(Perks.EQUILIBRIUM) : 0;
-        int mhTier = equipment.getMainhand().getDamageTier();
-        int ohTier = dw ? equipment.getOffhand().getDamageTier() : 0;
+        int mhWeaponTier = equipment.getMainhand().getDamageTier();
+        int ohWeaponTier = dw ? offhandDamageTier(equipment.getOffhand().getType(), equipment.getOffhand().getDamageTier()) : 0;
         double ammoTier = style == CombatStyles.MAGIC ? context.getSpellContext().getSpell().getDamageTier() :
                 context.getEquipment().getAmmo().getDamageTier();
         ammoTier = effectiveAmmoTier(style, equipment.getMainhand().getStyle(), equipment.getMainhand().getType(),
-                twoHanded, mhTier, ohTier, ammoTier);
+                twoHanded, mhWeaponTier, ohWeaponTier, ammoTier);
+
+        boolean melee = style == CombatStyles.MELEE;
+        double mhTier = melee ? MeleeBaseDamageResolver.effectiveTier(mhWeaponTier, s, twoHanded) : mhWeaponTier;
+        double ohTier = melee ? MeleeBaseDamageResolver.effectiveTier(ohWeaponTier, s, false) : ohWeaponTier;
 
         if (equipment.getMainhand().getEffect().contains(Effect.SHARDABLE) && buffs.getBuffSet().contains(BuffId.SHARDOFGENESIS)) {
             mhTier += 5;
@@ -63,7 +67,7 @@ public final class BaseAbilityDamageModifier implements Modifier{
     }
 
     private int resolveBase(CombatStyles style, boolean dw, boolean twoHanded,
-                            int s, double bonus, int mhTier, int ohTier,
+                            int s, double bonus, double mhTier, double ohTier,
                             int er, double ammoTier, int eq) {
         return switch (style) {
             case MELEE -> dw
@@ -87,6 +91,14 @@ public final class BaseAbilityDamageModifier implements Modifier{
 
             case ALL ->
                     throw new IllegalStateException("Combat style ALL is not valid for base damage");
+        };
+    }
+
+    /** Defenders, rebounders and reprisers hit like an off-hand weapon of half their tier. */
+    private int offhandDamageTier(EquipmentType type, int tier) {
+        return switch (type) {
+            case DEFENDER, REBOUNDER, REPRISER -> tier / 2;
+            case null, default -> tier;
         };
     }
 

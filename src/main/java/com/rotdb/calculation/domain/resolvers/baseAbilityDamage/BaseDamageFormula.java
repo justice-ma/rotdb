@@ -27,18 +27,24 @@ final class BaseDamageFormula {
         return mainhand(level, gear, er, eq) / 2;
     }
 
-    /** @param gear weapon tier part plus style bonus, unrounded and already multiplied by 1.5 */
-    static int twoHand(int level, double gear, int er, int eq) {
+    /**
+     * A two-handed weapon counts one and a half times. The extra half is rounded down on its own, before perks.
+     *
+     * @param gear     weapon tier part plus style bonus, unrounded
+     * @param halfGear the extra half of the gear part, unrounded
+     */
+    static int twoHand(int level, double gear, double halfGear, int er, int eq) {
         int levelDamage = levelDamage(level);
-        return applyPerks(levelDamage + levelDamage / 2 + floor(gear), er, eq);
+        return applyPerks(levelDamage + levelDamage / 2 + floor(gear) + floor(halfGear), er, eq);
     }
 
     private static int levelDamage(int level) {
         return (int) Math.round(145 * 2.5 * (Math.log(1 + (0.6 * (level / 145.0))) / Math.log(1.6)));
     }
 
+    /** Eruptive and Equilibrium add together instead of multiplying each other. */
     private static int applyPerks(int damage, int er, int eq) {
-        return floor(EruptiveCalc.Calc(EquilibriumCalc.Calc(damage, eq), er));
+        return floor(damage * (1 + EruptiveCalc.bonus(er) + EquilibriumCalc.bonus(eq)));
     }
 
     private static int floor(double value) {

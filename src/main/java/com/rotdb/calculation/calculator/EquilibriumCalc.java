@@ -1,10 +1,8 @@
 package com.rotdb.calculation.calculator;
 
 public class EquilibriumCalc {
-    public static double Calc(double base, int eq) {
-        if (eq > 0) {
-            return base * (1.06 + eq / 50.0);
-        }
-        return base;
+    /** The share of base damage Equilibrium adds: 0.14 for rank 4. */
+    public static double bonus(int eq) {
+        return eq > 0 ? 0.06 + eq / 50.0 : 0;
     }
 }
