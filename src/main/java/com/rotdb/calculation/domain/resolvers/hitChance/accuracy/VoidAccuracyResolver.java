@@ -26,7 +26,9 @@ public class VoidAccuracyResolver {
                 baseVoid += pieceValue;
             }
         }
-        if (baseVoid > 3 && equipment.getHead().getClazz() == equipment.getCombatStyle()) {
+        // The set needs a Void helmet, which decides the style that gets the bonus
+        boolean voidHelmet = head.getEffect().contains(Effect.VOID) && head.getClazz() == equipment.getCombatStyle();
+        if (voidHelmet && baseVoid > 3) {
             accuracyModifier += 0.03;
         }
         return accuracyModifier;

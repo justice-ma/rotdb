@@ -33,9 +33,11 @@ public class EquipmentAdditiveResolver {
                 }
             }
         }
-        if (superiorVoid > 3 && equipment.getHead().getClazz() == equipment.getCombatStyle()) {
+        // The set needs a Void helmet, which decides the style that gets the bonus
+        boolean voidHelmet = head.getEffect().contains(Effect.VOID) && head.getClazz() == equipment.getCombatStyle();
+        if (voidHelmet && superiorVoid > 3 && head.getEffect().contains(Effect.SUPERIOR)) {
             mod += 0.07;
-        } else if (baseVoid > 3 && equipment.getHead().getClazz() == equipment.getCombatStyle()) {
+        } else if (voidHelmet && baseVoid > 3) {
             mod += 0.05;
         }
 

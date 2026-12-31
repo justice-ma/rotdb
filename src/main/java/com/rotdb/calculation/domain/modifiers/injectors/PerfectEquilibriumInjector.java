@@ -7,7 +7,6 @@ import com.rotdb.calculation.domain.model.context.CalculationContext;
 import com.rotdb.shared.combat.domain.model.enums.BuffId;
 import com.rotdb.shared.combat.domain.model.enums.CombatStyles;
 import com.rotdb.shared.combat.domain.model.equipment.EquipmentSlot;
-import com.rotdb.calculation.domain.modifiers.abilityDamage.AbilityRangeModifier;
 import com.rotdb.calculation.domain.modifiers.abilityDamage.AbilitySpecificModifier;
 import com.rotdb.calculation.domain.modifiers.abilityDamage.AdditiveModifier;
 import com.rotdb.calculation.domain.modifiers.abilityDamage.CoreModifier;
@@ -30,7 +29,6 @@ public class PerfectEquilibriumInjector implements Modifier {
     // Must be EXACTLY the modifiers that produce pre-crit hit damage (currentMin/currentMax)
     // Do NOT include CritModifier, AggregationModifier, or this injector.
     private static final List<Modifier> PRE_CRIT_PIPELINE = List.of(
-            new AbilityRangeModifier(),
             new InvisibleAbilityModifier(),
             new AbilitySpecificModifier(),
             new StyleSpecificModifier(),
@@ -56,10 +54,12 @@ public class PerfectEquilibriumInjector implements Modifier {
         int baseCount = hits.size();
 
         int stacks = context.getBuffs().has(BuffId.PERFECTEQUILIBRIUMSTACKS) ? context.getBuffs().stacks(BuffId.PERFECTEQUILIBRIUMSTACKS) : 0;
-        if (context.getBuffs().has(BuffId.BALANCEBYFORCE)) {
+        // The special attack's own hit already gets its lower requirement
+        boolean balanceByForce = context.getBuffs().has(BuffId.BALANCEBYFORCE) || ability == AbilityId.BALANCEBYFORCE;
+        if (balanceByForce) {
             stacks = Math.min(3, stacks);
         }
-        int thresh = context.getBuffs().has(BuffId.BALANCEBYFORCE) ? 4 : 8;
+        int thresh = balanceByForce ? 4 : 8;
 
         int baseDamage = context.getDamage().getBaseDamage();
         if (baseDamage <= 0) return;
@@ -125,6 +125,7 @@ public class PerfectEquilibriumInjector implements Modifier {
                 proc.setNonCritDamage(procAvg);
 
                 proc.setBolgDamages(procAvg, procMax, procMin);
+                proc.setDragonfireDamages(worldMin[2], worldMax[3]);
 
                 proc.setRangeCalculated(true);
                 proc.setNeedsRangeRecalc(false);
@@ -144,15 +145,16 @@ public class PerfectEquilibriumInjector implements Modifier {
     }
 
     private int[] runProcPreCrit(CalculationContext context, int baseDamage, int triggerX) {
-        // Build proc multipliers for THIS world (trigger fixed to X)
-        double procMinMult = (((double) triggerX / baseDamage) * 0.33) + 0.12;
-        double procMaxMult = (((double) triggerX / baseDamage) * 0.37) + 0.16;
+        // 12%-16% ability damage and 33%-37% of the trigger. The game rounds each part down before adding them.
+        int fixed = baseDamage * 12 / 100 + triggerX * 33 / 100;
+        int variable = baseDamage * 4 / 100 + triggerX * 4 / 100;
 
         // Make a one-hit temporary ability
-        AbilityHitsContext tmpHit = new AbilityHitsContext(procMinMult, procMaxMult, false, null, 0);
+        AbilityHitsContext tmpHit = new AbilityHitsContext();
         tmpHit.setType(PERFECTEQUILIBRIUM);
         tmpHit.setParentIndex(-1);
-        tmpHit.resetComputed();
+        tmpHit.setCurrentMin(fixed);
+        tmpHit.setCurrentMax(fixed + variable);
 
         AbilityContext originalAbility = context.getAbility();
         AbilityContext tmpAbility = originalAbility.copyWithHits(new ArrayList<>(List.of(tmpHit)));
@@ -167,7 +169,7 @@ public class PerfectEquilibriumInjector implements Modifier {
             // After pre-crit pipeline, these should be populated
             int min = tmpHit.getCurrentMin();
             int max = tmpHit.getCurrentMax();
-            return new int[] { min, max };
+            return new int[] { min, max, tmpHit.getDragonfireMin(), tmpHit.getDragonfireMax() };
 
         } finally {
             context.setAbility(originalAbility);

@@ -58,10 +58,10 @@ public class PrayerResolver {
 
         if (applicable.isEmpty()) return out;
 
-        boolean singleApplicable = applicable.size() == 1;
+        boolean divineRage = applicable.contains(Prayer.DIVINERAGE);
 
         for (Prayer prayer : applicable) {
-            if (singleApplicable || prayer.isStackableWithDivineRage()) {
+            if (!divineRage || prayer.isStackableWithDivineRage()) {
                 out.addPrayerStrengthBonus(prayer.getPrayerStrengthBonus());
                 out.addPrayerAccuracyBonus(prayer.getPrayerAccuracyBonus());
             }

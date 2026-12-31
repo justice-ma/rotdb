@@ -16,7 +16,7 @@ public class WeaponInvisibleResolver {
         EquipmentSlot mainhand = context.getEquipment().getMainhand();
         TargetContext target = context.getTarget();
 
-        if (mainhand.getEffect().contains(Effect.HEX)) {
+        if (mainhand.getEffect().contains(Effect.HEX) && target.isWeakToHexWeapon(style)) {
             if (style == CombatStyles.MELEE && buff.has(BuffId.ENCHANTMENTOFSAVAGERY) ||
                     style == CombatStyles.MAGIC && buff.has(BuffId.ENCHANTMENTOFAFFLICTION) ||
                     style == CombatStyles.RANGED && buff.has(BuffId.ENCHANTMENTOFDISPELLING)) {

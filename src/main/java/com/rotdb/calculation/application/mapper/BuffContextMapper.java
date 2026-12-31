@@ -18,6 +18,12 @@ public class BuffContextMapper {
             buff.getBuffStacks().put(BuffId.BOOKUPTIME, 66);
         }
 
+        // Without a chance entered, the calculator uses the bolt's own. The normalizer would turn a missing one into 0%.
+        boolean boltChanceEntered = buff.getBuffStacks() != null && buff.getBuffStacks().containsKey(BuffId.BOLTPROCCHANCE);
+        if (buff.getBuffSet() != null && !boltChanceEntered) {
+            buff.getBuffSet().remove(BuffId.BOLTPROCCHANCE);
+        }
+
         return BuffRequestNormalizer.normalize(buff);
     }
 }

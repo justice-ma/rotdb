@@ -3,9 +3,9 @@ package com.rotdb.shared.combat.domain.model.context;
 import com.rotdb.shared.combat.domain.model.enums.AbilityTier;
 import com.rotdb.shared.combat.domain.model.enums.HitType;
 
-public class AbilityHitsContext {
+public class AbilityHitsContext implements Cloneable {
     private int parentIndex, critMin, critMax, critDamage, nonCritMin, nonCritMax, nonCritDamage, currentDamage,
-            currentMin, currentMax, bolgMin, bolgMax, bolgDamage, hitTiming;
+            currentMin, currentMax, bolgMin, bolgMax, bolgDamage, dragonfireMin, dragonfireMax, hitTiming;
     private double min, max, critChanceModifier, critDamageModifier, minCritDamage, maxCritDamage, averageCritDamage, expectedOccurences;
     private boolean dot, needsRangeRecalc, rangeCalculated, forcedCrit;
     private AbilityTier tier;
@@ -49,16 +49,46 @@ public class AbilityHitsContext {
         this.expectedOccurences = 1;
     }
 
+    public AbilityHitsContext copy() {
+        try {
+            return (AbilityHitsContext) super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     public void calculateDamages (double mod) {
-        setCurrentMin((int) (getCurrentMin() * mod));
-        setCurrentMax((int) (getCurrentMax() * mod));
+        setCurrentMin(roundDown(getCurrentMin() * mod));
+        setCurrentMax(roundDown(getCurrentMax() * mod));
+        setCurrentDamage(roundDown(getCurrentDamage() * mod));
+        setCritMin(roundDown(getCritMin() * mod));
+        setCritMax(roundDown(getCritMax() * mod));
+        setCritDamage(roundDown(getCritDamage() * mod));
+        setNonCritMin(roundDown(getNonCritMin() * mod));
+        setNonCritMax(roundDown(getNonCritMax() * mod));
+        setNonCritDamage(roundDown(getNonCritDamage() * mod));
+    }
+
+    /** Damage over time and conjured spirits don't set off on-hit effects, such as ammunition. */
+    public boolean triggersOnHitEffects() {
+        return !isDot() && getTier() != AbilityTier.CONJURE;
+    }
+
+    /**
+     * Boosts damage that hasn't been rolled yet. Until then the game keeps the fixed part, the minimum, apart from the
+     * variable part on top, and rounds each down. For boosts after the roll, use {@link #calculateDamages}.
+     */
+    public void boostBeforeRoll(double mod) {
+        int fixed = roundDown(currentMin * mod);
+        int variable = roundDown((currentMax - currentMin) * mod);
+        setCurrentMin(fixed);
+        setCurrentMax(fixed + variable);
         setCurrentDamage((getCurrentMin() + getCurrentMax()) / 2);
-        setCritMin((int) (getCritMin() * mod));
-        setCritMax((int) (getCritMax() * mod));
-        setCritDamage((getCritMin() + getCritMax()) / 2);
-        setNonCritMin((int) (getNonCritMin() * mod));
-        setNonCritMax((int) (getNonCritMax() * mod));
-        setNonCritDamage((getNonCritMin() + getNonCritMax()) / 2);
+    }
+
+    /** Rounds down like the game. The tiny addition stops 1800 x 1.025 from landing just below 1845. */
+    private static int roundDown(double damage) {
+        return (int) (damage + 1e-6);
     }
 
     public void setBolgDamages (int damage, int max, int min) {
@@ -67,16 +97,26 @@ public class AbilityHitsContext {
         this.bolgMin = min;
     }
 
+    public void setDragonfireDamages(int min, int max) {
+        this.dragonfireMin = min;
+        this.dragonfireMax = max;
+    }
+
+    /** The game rolls the hit and its critical strike bonus separately, so their averages are multiplied. */
     public void setCritAndNonDamages (double critChance, double minCritDamage, double maxCritDamage, double averageCritDamage) {
-        this.critMax = (int) (getCurrentMax() * (1 + maxCritDamage));
-        this.critMin = (int) (getCurrentMin() * (1 + minCritDamage));
-        this.critDamage = (this.critMax + this.critMin) / 2;
+        this.minCritDamage = minCritDamage;
+        this.maxCritDamage = maxCritDamage;
+        this.averageCritDamage = averageCritDamage;
+        double averageHit = (getCurrentMin() + getCurrentMax()) / 2.0;
+        this.critMax = roundDown(getCurrentMax() * (1 + maxCritDamage));
+        this.critMin = roundDown(getCurrentMin() * (1 + minCritDamage));
+        this.critDamage = roundDown(averageHit * (1 + averageCritDamage));
         this.nonCritMax = getCurrentMax();
         this.nonCritMin = getCurrentMin();
         this.nonCritDamage = getCurrentDamage();
-        setCurrentMin((int) (getCurrentMin() + (getCurrentMin() * (critChance * minCritDamage))));
-        setCurrentMax((int) (getCurrentMax() + (getCurrentMax() * (critChance * maxCritDamage))));
-        setCurrentDamage((getCurrentMin() + getCurrentMax()) / 2);
+        setCurrentMin(roundDown(getCurrentMin() + (getCurrentMin() * (critChance * minCritDamage))));
+        setCurrentMax(roundDown(getCurrentMax() + (getCurrentMax() * (critChance * maxCritDamage))));
+        setCurrentDamage(roundDown(averageHit * (1 + critChance * averageCritDamage)));
     }
 
     public void resetComputed() {
@@ -95,6 +135,9 @@ public class AbilityHitsContext {
         this.bolgMin = 0;
         this.bolgMax = 0;
         this.bolgDamage = 0;
+
+        this.dragonfireMin = 0;
+        this.dragonfireMax = 0;
 
         this.rangeCalculated = false;
         this.needsRangeRecalc = true;
@@ -248,6 +291,14 @@ public class AbilityHitsContext {
 
     public void setBolgDamage(int bolgDamage) {
         this.bolgDamage = bolgDamage;
+    }
+
+    public int getDragonfireMin() {
+        return dragonfireMin;
+    }
+
+    public int getDragonfireMax() {
+        return dragonfireMax;
     }
 
     public int getHitTiming() {

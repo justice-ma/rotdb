@@ -32,7 +32,8 @@ public class MagicAbilitySpecificResolver {
                 mod *= 1.3;
             }
 
-            if (gloves.getEffect().contains(Effect.KERAPACSWRISTWRAPS) && buff.has(BuffId.COMBUSTED)) {
+            if (ability.getId() == AbilityId.COMBUST &&
+                    gloves.getEffect().contains(Effect.KERAPACSWRISTWRAPS) && buff.has(BuffId.COMBUSTED)) {
                 if (buff.has(BuffId.ENCHANTMENTOFFLAMES) && gloves.getEffect().contains(Effect.ENHANCED)) {
                     mod *= 1.4;
                 } else {

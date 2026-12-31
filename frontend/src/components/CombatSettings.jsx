@@ -9,6 +9,12 @@ import TargetPanel from "./TargetPanel";
 import FamiliarPanel from "./FamiliarPanel";
 import PresetSelector from "./PresetSelector";
 import PotionsPanel from "./PotionPanel";
+import {
+  GEMSTONE_ATTUNEMENTS,
+  getDefaultProcChance,
+  getEnchantedBolts,
+  hasGemstoneSet,
+} from "../enchantedBolts";
 
 const SLOTS = [
   "MAINHAND",
@@ -216,6 +222,8 @@ export default function CombatSettings({
       pocketName.includes("scripture of amascut")
     );
   }, [selectedPocket]);
+
+  const bolts = getEnchantedBolts(mainhand, selectedEquipmentBySlot?.AMMO);
 
   function setQueryForSlot(slot, value) {
     setQueries((prev) => ({ ...prev, [slot]: value }));
@@ -463,6 +471,36 @@ export default function CombatSettings({
     });
   }
 
+  // Left empty, the calculator uses the bolt's own chance
+  function updateBoltProcChance(value) {
+    setBuffs((prev) => {
+      const enabledBuffs = (prev?.enabledBuffs ?? []).filter(
+        (id) => id !== "BOLTPROCCHANCE",
+      );
+      const buffStacks = { ...prev?.buffStacks };
+      delete buffStacks.BOLTPROCCHANCE;
+
+      if (value !== "") {
+        enabledBuffs.push("BOLTPROCCHANCE");
+        buffStacks.BOLTPROCCHANCE = Math.round(
+          Math.max(0, Math.min(100, Number(value))),
+        );
+      }
+
+      return { ...prev, enabledBuffs, buffStacks };
+    });
+  }
+
+  function updateGemstoneAttunement(attunement) {
+    setBuffs((prev) => {
+      const enabledBuffs = (prev?.enabledBuffs ?? []).filter(
+        (id) => !GEMSTONE_ATTUNEMENTS[id],
+      );
+      if (attunement) enabledBuffs.push(attunement);
+      return { ...prev, enabledBuffs };
+    });
+  }
+
   useEffect(() => {
     if (!isTwoHandedMainhand) return;
     if (!selectedEquipmentBySlot?.OFFHAND) return;
@@ -690,6 +728,48 @@ export default function CombatSettings({
                 onPick={onPickSpell}
                 onBeginEdit={onBeginEditSpell}
               />
+            ) : null}
+
+            {bolts ? (
+              <div className="slot-block">
+                <input
+                  id="bolt-proc-chance"
+                  className="slot-input"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value={buffs?.buffStacks?.BOLTPROCCHANCE ?? ""}
+                  onChange={(e) => updateBoltProcChance(e.target.value)}
+                  placeholder={`${bolts.name} proc chance (Defaults to ${getDefaultProcChance(bolts, selectedEquipmentBySlot, buffs)}%)`}
+                  aria-label={`${bolts.name} proc chance in percent`}
+                />
+              </div>
+            ) : null}
+
+            {hasGemstoneSet(selectedEquipmentBySlot) ? (
+              <div className="slot-block">
+                <select
+                  id="gemstone-attunement"
+                  className="slot-input"
+                  value={
+                    Object.keys(GEMSTONE_ATTUNEMENTS).find((id) =>
+                      buffs?.enabledBuffs?.includes(id),
+                    ) ?? ""
+                  }
+                  onChange={(e) => updateGemstoneAttunement(e.target.value)}
+                  aria-label="Gemstone armour attunement"
+                >
+                  <option value="">
+                    Gemstone armour: not attuned or hydrix
+                  </option>
+                  {Object.entries(GEMSTONE_ATTUNEMENTS).map(([id, name]) => (
+                    <option key={id} value={id}>
+                      Gemstone armour: {name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             ) : null}
 
             {pocketSupportsBookUptime ? (

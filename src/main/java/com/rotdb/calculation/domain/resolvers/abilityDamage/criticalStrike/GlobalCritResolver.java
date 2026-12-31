@@ -14,7 +14,6 @@ public class GlobalCritResolver {
     public static CritBonus resolve (BuffContext buff, FamiliarContext familiar, EquipmentModel equipment, PerkContext perk) {
         EquipmentSlot pocket = equipment.getPocket();
         EquipmentSlot ring = equipment.getRing();
-        EquipmentSlot ammo = equipment.getAmmo();
         EquipmentSlot mainhand = equipment.getMainhand();
         equipment.setTuskaPieces(equipment.countSetPieces(Effect.WARPRIESTOFTUSKA, buff,
                 equipment.getHead(), equipment.getBody(), equipment.getLegs(), equipment.getBoots(), equipment.getGloves(), equipment.getCape()));
@@ -78,10 +77,6 @@ public class GlobalCritResolver {
             }
         }
 
-        if (ammo.getEffect().contains(Effect.DEATHSPOREARROWS) && mainhand.getClazz() == CombatStyles.RANGED) {
-            criticalStrikeChance += 0.03;
-        }
-
         if (perk.has(Perks.BITING)) {
             if (perk.isEquipmentLevel20()) {
                 criticalStrikeChance += perk.rank(Perks.BITING) * 0.022;
@@ -126,21 +121,7 @@ public class GlobalCritResolver {
             }
         }
 
-        if (buff.has(BuffId.CONCENTRATEDBLASTBUFF)  && mainhand.getClazz() == CombatStyles.MAGIC) {
-            if (buff.has(BuffId.RUNICCHARGE)) {
-                criticalStrikeChance += 0.45;
-            } else {
-                criticalStrikeChance += 0.15;
-            }
-        }
-
-        if (buff.has(BuffId.GREATERCONCENTRATEDBLASTBUFF)  && mainhand.getClazz() == CombatStyles.MAGIC) {
-            if (buff.has(BuffId.RUNICCHARGE)) {
-                criticalStrikeChance += 0.51;
-            } else {
-                criticalStrikeChance += 0.21;
-            }
-        }
+        criticalStrikeChance += concentratedBlastChance(buff, mainhand);
 
         if (buff.has(BuffId.FURYBUFF) && mainhand.getClazz() == CombatStyles.MELEE) criticalStrikeChance += 0.25;
 
@@ -153,5 +134,16 @@ public class GlobalCritResolver {
         }
 
         return new CritBonus(criticalStrikeChance, criticalStrikeDamage);
+    }
+
+    /** The crit chance Concentrated Blast gives the next ability, which uses it up, so surges don't get it. */
+    public static double concentratedBlastChance(BuffContext buff, EquipmentSlot mainhand) {
+        if (mainhand.getClazz() != MAGIC) return 0;
+
+        boolean runicCharge = buff.has(BuffId.RUNICCHARGE);
+        double chance = 0;
+        if (buff.has(BuffId.CONCENTRATEDBLASTBUFF)) chance += runicCharge ? 0.45 : 0.15;
+        if (buff.has(BuffId.GREATERCONCENTRATEDBLASTBUFF)) chance += runicCharge ? 0.51 : 0.21;
+        return chance;
     }
 }

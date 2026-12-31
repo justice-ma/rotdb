@@ -11,8 +11,8 @@ public class SkillsContext {
 
 
     public Integer getRevelvantStregthLevel(EquipmentModel equipmentModel) {
-        CombatStyles style = equipmentModel.getCombatStyle();
-        return style == CombatStyles.MAGIC ? boostedMagic : style == CombatStyles.RANGED ? boostedRanged : style == CombatStyles.MELEE ? boostedStrength : boostedNecromancy;
+        CombatStyles style = equipmentModel.getMainhand().getClazz();
+        return style == CombatStyles.MAGIC ? boostedMagic : style == CombatStyles.RANGED ? boostedRanged : style == CombatStyles.NECROMANCY ? boostedNecromancy : boostedStrength;
     }
     
     public void fillMissingWithOne() {
