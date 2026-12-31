@@ -265,3 +265,29 @@ Would resolve with:
 
 Status:
 - unresolved
+
+### Barrows sets, Goliath and Spellcaster gloves, attuned crystal: how they mix with other boosts
+
+Why it matters:
+- These effects trigger by chance. The calculator raises each hit by the average boost, so the average is right but no single
+  hit shows a proc. Any mistake in their place in the damage order changes results by rounding only, except where a boost is
+  added instead of multiplied.
+
+Evidence checked, on the RuneScape Wiki (read 2026-12-31):
+- Dharok's set: 25% chance; up to 100% more on basic abilities, 40% on enhanced ones and 10-20% on ultimates. It uses base
+  life points only, and doesn't stack with Berserker's Fury.
+- Verac's set: 20% chance of about 14% more damage. Its place in the damage order is listed as unknown.
+- Goliath and Spellcaster gloves: 5% chance of 25% more on basic abilities.
+- Attuned crystal weapons: 25% more damage, at a chance that depends on Agility: 12% at level 99.
+
+Assumed:
+- Level 99 Agility, because the calculator has no Agility setting.
+- 15% for Dharok's on ultimates, and nothing on special attacks.
+- Crystal and attuned crystal armour worn together count as crystal armour.
+- Verac's boost is multiplied with the other multiplicative boosts.
+
+Would resolve with:
+- In game: Verac's and Dharok's procs in min hit mode on a dummy, with and without one other boost.
+
+Status:
+- unresolved

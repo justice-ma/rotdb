@@ -6,6 +6,7 @@ import com.rotdb.calculation.domain.model.context.CalculationContext;
 public class MultiplicativeResolver {
     public static double resolve(CalculationContext context, AbilityHitsContext hit) {
         double mod = 1;
+        mod *= ChanceMultiplicativeResolver.resolve(context, hit);
         mod *= FamiliarMultiplicativeResolver.resolve(context);
         mod *= MagicMultiplicativeResolver.resolve(context, hit);
         mod *= MeleeMultiplicativeResolver.resolve(context);
