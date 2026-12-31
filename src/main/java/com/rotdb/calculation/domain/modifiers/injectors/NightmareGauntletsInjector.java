@@ -16,6 +16,9 @@ public class NightmareGauntletsInjector implements Modifier {
         if (context.getEquipment().getMainhand().getClazz() != CombatStyles.RANGED) {
             return;
         }
+        if (!context.isTargetFacingAway()) {
+            return;
+        }
         if (context.getEquipment().getGloves().getEffect().contains(Effect.NIGHTMAREGAUNTLETS) &&
                 context.getEquipment().getGloves().getEffect().contains(Effect.ENHANCED) &&
                 context.getBuffs().has(BuffId.ENCHANTMENTOFDREAD) && context.getAbility().getId() == AbilityId.SNIPE) {

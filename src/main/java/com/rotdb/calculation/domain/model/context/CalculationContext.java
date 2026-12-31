@@ -36,6 +36,7 @@ public class CalculationContext {
     private boolean perfectEquilibriumSecondPass;
     private double hitChance;
     private HitCapMode hitCapMode;
+    private boolean targetFacingAway = true;
     private EffectiveStatsResult effectiveStatsResult;
     private DerivedStatsResult derivedStatsResult;
 
@@ -176,6 +177,14 @@ public class CalculationContext {
 
     public void setHitCapMode(HitCapMode hitCapMode) {
         this.hitCapMode = hitCapMode;
+    }
+
+    public boolean isTargetFacingAway() {
+        return targetFacingAway;
+    }
+
+    public void setTargetFacingAway(boolean targetFacingAway) {
+        this.targetFacingAway = targetFacingAway;
     }
 
     public EffectiveStatsResult getEffectiveStatsResult() {
