@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -558,6 +559,78 @@ class TrainingDummyReadingTests {
 
         assertEquals(6, hits.size());
         for (HitResult hit : hits.subList(1, 6)) assertEquals(bleed, hit.getHitMinNonCrit());
+    }
+
+    /**
+     * Read on a developer world on 2026-12-31: level 120, Roar of Awakening and Ode to Deceit with Shard of Genesis, Air
+     * Surge, no other gear, perks, potions or prayers, in min hit mode. One Combust from no stacks hit 674 nine times and
+     * then 824. Each hit adds a stack before it deals damage, so the bonus starts at 10. It is 3 per stack plus the level.
+     */
+    @ParameterizedTest(name = "{0} stacks: {1}")
+    @CsvSource({"1, 674", "9, 674", "10, 824"})
+    void essenceCorruptionStartsAtTenStacks(int stacks, int hit) {
+        List<HitResult> hits = calculate(AbilityId.COMBUST, essenceCorruptionState(stacks, true));
+
+        assertEquals(hit, hits.getFirst().getHitMinNonCrit());
+    }
+
+    /**
+     * Same setup, on a dummy with Vulnerability. The bonus isn't only for damage over time, or this would be 1904. It
+     * comes after Vulnerability, or this would be 2069.
+     */
+    @Test
+    void essenceCorruptionIsAddedAfterVulnerability() {
+        CalculationContext state = essenceCorruptionState(10, true);
+        state.getBuffs().getBuffSet().add(BuffId.VULNED);
+
+        List<HitResult> hits = calculate(AbilityId.MAGICAUTO, state);
+
+        assertEquals(List.of(2054), hits.stream().map(HitResult::getHitMinNonCrit).toList());
+    }
+
+    /** Same setup, in max hit mode with 20 stacks. It would be about 3786 if the critical strike raised the bonus. */
+    @Test
+    void essenceCorruptionIsAddedAfterTheCriticalStrike() {
+        CalculationContext state = essenceCorruptionState(20, true);
+        state.getBuffs().getBuffSet().add(BuffId.VULNED);
+
+        List<HitResult> hits = calculate(AbilityId.MAGICAUTO, state);
+
+        assertEquals(List.of(3669), hits.stream().map(HitResult::getHitMaxCrit).toList());
+    }
+
+    /**
+     * Same setup in min hit mode, without the Ode to Deceit or Vulnerability, after an elder overload. One weapon is
+     * enough, or this would be 1201. The boosted level of 145 counts, or this would be 1351.
+     */
+    @Test
+    void essenceCorruptionNeedsOneWeaponAndUsesTheBoostedLevel() {
+        CalculationContext state = essenceCorruptionState(10, false);
+        state.getBuffs().setPotionBuffs(PlayerBuffFactory.addElderOverload(new ArrayList<>()));
+
+        List<HitResult> hits = calculate(AbilityId.MAGICAUTO, state);
+
+        assertEquals(List.of(1376), hits.stream().map(HitResult::getHitMinNonCrit).toList());
+    }
+
+    private static CalculationContext essenceCorruptionState(int stacks, boolean withOde) {
+        CalculationContext state = BaseCombatState.baseState();
+        EquipmentSlot roar = state.getEquipment().getMainhand();
+        roar.setTitle("Roar of Awakening");
+        roar.setSlot(Slots.MAINHAND);
+        EquipmentSlot ode = state.getEquipment().getOffhand();
+        for (EquipmentSlot weapon : withOde ? List.of(roar, ode) : List.of(roar)) {
+            weapon.setClazz(CombatStyles.MAGIC);
+            weapon.setDamageTier(95);
+            weapon.getEffect().add(Effect.SHARDABLE);
+            weapon.getEffect().add(Effect.SONGOFDESTRUCTION);
+        }
+        if (withOde) {
+            ode.setId(1L);
+            ode.setTitle("Ode to Deceit");
+        }
+        state.getBuffs().getBuffStacks().put(BuffId.ESSENCECORRUPTIONSTACKS, stacks);
+        return state;
     }
 
     private static CalculationContext hauntedState() {
