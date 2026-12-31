@@ -27,12 +27,12 @@ public final class PostCriticalPipeline {
                 new CoreModifier(),
                 new PerfectEquilibriumInjector(),
                 new CritDamageModifier(),
-                new CrystalRainArrowsModifier(),
                 new BloatInjector(),
                 new SplitSoulInjector(),
                 new NpcModifier(),
                 new DragonfireInjector(),
                 new HitCapModifier(),
+                new CrystalRainArrowsModifier(),
                 new AggregationModifier()
         );
     }

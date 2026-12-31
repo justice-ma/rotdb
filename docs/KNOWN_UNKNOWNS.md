@@ -171,6 +171,31 @@ Would resolve with:
 Status:
 - unresolved
 
+### Crystal Rain with dragonstone bolts: which arrows get dragonfire
+
+Why it matters:
+- The calculator assumes that only the first arrow can trigger dragonfire, for one dragonfire hit per cast. If every arrow can,
+  or one proc counts for all of them as with ruby, Crystal Rain shows too little damage on targets of 2x2 and larger.
+
+Evidence checked:
+- In game on 2026-12-30, by the project owner: about one proc in 12 casts, with the Ranged cape perk, the Nightblood ring and
+  the elite Seers' Village achievements (11.9% per roll). One roll per cast predicts one in 8. One roll per arrow predicts
+  about one cast in two on a 5x5 target. The proc dealt a single dragonfire hit. The target's size wasn't recorded.
+- The RuneScape Wiki's Crystal Rain page (read 2026-12-30): a damage boost from a bolt is decided on arrow 1 and applies to
+  all arrows, while other ammunition effects only count for arrow 1. It doesn't name dragonfire.
+- The project owner says that one ruby proc counts for all five arrows, and that a cast only gives one Perfect Equilibrium stack.
+
+Conflicting evidence:
+- The wiki's description of Dragon's Breath says abilities that hit several times, such as Rapid Fire, can trigger it on each
+  hit separately. It doesn't mention Crystal Rain.
+
+Would resolve with:
+- In game, on a 5x5 target: about 20 casts, counting the casts with a proc and the dragonfire hits in each. Any cast with more
+  than one dragonfire hit means the calculator is wrong.
+
+Status:
+- provisional: the project owner accepted this rule on 2026-12-30, as their testing and the wiki's rule for arrow 1 agree
+
 ### Bolt proc chance: boosts and armour set effects to add
 
 Why it matters:

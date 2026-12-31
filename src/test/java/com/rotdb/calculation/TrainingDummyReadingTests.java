@@ -384,6 +384,43 @@ class TrainingDummyReadingTests {
         assertEquals(1658, proc.getHitMinNonCrit());
     }
 
+    /**
+     * Read in game on 2026-12-30: level 120, a Seren godbow with Precise 6 and Eruptive 4, Death's Swiftness, no other gear,
+     * potions or prayers, in min and max hit mode. The ability damage of 1844 was read earlier with the same bow. Only the
+     * first arrow hits a dummy, so this doesn't check how many arrows land.
+     */
+    @Test
+    void crystalRainFirstArrow() {
+        List<HitResult> hits = calculate(AbilityId.CRYSTALRAIN, serenGodbowState(), 1844);
+
+        assertEquals(1, hits.size());
+        assertEquals(3843, hits.getFirst().getHitMinNonCrit());
+        assertEquals(6430, hits.getFirst().getHitMaxCrit());
+    }
+
+    /** Same setup, with Vulnerability from a vulnerability bomb. */
+    @Test
+    void crystalRainFirstArrowWithVulnerability() {
+        CalculationContext state = serenGodbowState();
+        state.getBuffs().getBuffSet().add(BuffId.VULNED);
+
+        List<HitResult> hits = calculate(AbilityId.CRYSTALRAIN, state, 1844);
+
+        assertEquals(4227, hits.getFirst().getHitMinNonCrit());
+        assertEquals(7073, hits.getFirst().getHitMaxCrit());
+    }
+
+    private static CalculationContext serenGodbowState() {
+        CalculationContext state = BaseCombatState.baseState();
+        EquipmentSlot bow = state.getEquipment().getMainhand();
+        bow.setTitle("Seren godbow");
+        bow.setClazz(CombatStyles.RANGED);
+        bow.setSlot(Slots.TWOHANDED);
+        state.getPerks().getPerk().put(Perks.PRECISE, 6);
+        state.getBuffs().getBuffSet().add(BuffId.DEATHSWIFTNESS);
+        return state;
+    }
+
     private static CalculationContext lastGuardianState() {
         CalculationContext state = BaseCombatState.baseState();
         EquipmentSlot bow = state.getEquipment().getMainhand();
