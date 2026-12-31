@@ -61,6 +61,10 @@ src/main/java/com.rotdb/simulation/
 __pycache__/
 .venv/
 
+# Database copies
+*.dump
+*.backup
+
 # Generated SQL artifacts
 /tmp/*.sql
 /insert_new_equipment.sql
