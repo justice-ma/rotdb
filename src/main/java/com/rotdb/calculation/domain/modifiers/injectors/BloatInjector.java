@@ -32,9 +32,9 @@ public class BloatInjector implements Modifier {
 
         for (int i = 0; i < 10; i++) {
             AbilityHitsContext bleed = new AbilityHitsContext();
-            bleed.setHitTiming(hits.get(i).getHitTiming() + 4);
+            bleed.setHitTiming(hits.get(i).getHitTiming() + 3);
             bleed.setDot(true);
-            bleed.setTier(AbilityTier.BASIC);
+            bleed.setTier(AbilityTier.ENHANCED);
             bleed.setParentIndex(i);
             bleed.setType(HitType.BASE);
             bleed.setMin(1.35 * 0.25);

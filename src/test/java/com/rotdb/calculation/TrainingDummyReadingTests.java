@@ -12,6 +12,7 @@ import com.rotdb.shared.combat.domain.model.enums.Perks;
 import com.rotdb.shared.combat.domain.model.enums.Prayer;
 import com.rotdb.shared.combat.domain.model.enums.Slots;
 import com.rotdb.shared.combat.domain.model.enums.Spells;
+import com.rotdb.shared.combat.domain.model.enums.WeaponStyle;
 import com.rotdb.shared.combat.domain.model.equipment.EquipmentSlot;
 import com.rotdb.shared.combat.domain.model.player.SpellContext;
 import org.junit.jupiter.api.Test;
@@ -419,6 +420,54 @@ class TrainingDummyReadingTests {
         state.getPerks().getPerk().put(Perks.PRECISE, 6);
         state.getBuffs().getBuffSet().add(BuffId.DEATHSWIFTNESS);
         return state;
+    }
+
+    /**
+     * Read in game on 2026-12-30: level 120, Omni guard and Soulbound lantern with Shard of Genesis, Precise 6 and
+     * Eruptive 2, 1942 ability damage, on a dummy with Vulnerability. The damage over time is a quarter of the first hit
+     * before Vulnerability, which then boosts each hit. If Vulnerability counted twice, they would be 878 and 1453.
+     */
+    @Test
+    void bloatWithVulnerability() {
+        CalculationContext state = BaseCombatState.baseState();
+        state.getEquipment().getMainhand().setClazz(CombatStyles.NECROMANCY);
+        state.getEquipment().getMainhand().setSlot(Slots.MAINHAND);
+        state.getPerks().getPerk().put(Perks.PRECISE, 6);
+        state.getBuffs().getBuffSet().add(BuffId.VULNED);
+
+        List<HitResult> hits = calculate(AbilityId.BLOAT, state, 1942);
+
+        assertEquals(11, hits.size());
+        assertEquals(3199, hits.getFirst().getHitMinNonCrit());
+        assertEquals(5284, hits.getFirst().getHitMaxCrit());
+        for (HitResult hit : hits.subList(1, 11)) {
+            assertEquals(799, hit.getHitMinNonCrit());
+            assertEquals(1321, hit.getHitMaxCrit());
+        }
+    }
+
+    /**
+     * Read on a developer world on 2026-12-30: level 120, Morrigan's javelin, no other gear, perks, potions or prayers.
+     * Rend with gloves of passage boosts the bleed by 20%, even one that is already running. Only the bleed was read.
+     */
+    @ParameterizedTest(name = "after Rend: {0}: {1}")
+    @CsvSource({"false, 321", "true, 385"})
+    void glovesOfPassageBoostPhantomStrike(boolean afterRend, int bleed) {
+        CalculationContext state = BaseCombatState.baseState();
+        EquipmentSlot javelin = state.getEquipment().getMainhand();
+        javelin.setClazz(CombatStyles.RANGED);
+        javelin.setSlot(Slots.MAINHAND);
+        javelin.setStyle(WeaponStyle.THROWN);
+        javelin.setDamageTier(78);
+        if (afterRend) {
+            state.getBuffs().getBuffSet().add(BuffId.SMASH);
+            state.getEquipment().getGloves().getEffect().add(Effect.GLOVESOFPASSAGE);
+        }
+
+        List<HitResult> hits = calculate(AbilityId.PHANTOMSTRIKE, state);
+
+        assertEquals(6, hits.size());
+        for (HitResult hit : hits.subList(1, 6)) assertEquals(bleed, hit.getHitMinNonCrit());
     }
 
     private static CalculationContext lastGuardianState() {

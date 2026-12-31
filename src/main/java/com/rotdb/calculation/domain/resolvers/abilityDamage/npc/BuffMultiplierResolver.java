@@ -1,5 +1,6 @@
 package com.rotdb.calculation.domain.resolvers.abilityDamage.npc;
 
+import com.rotdb.shared.ability.AbilityId;
 import com.rotdb.shared.combat.domain.model.context.AbilityHitsContext;
 import com.rotdb.calculation.domain.model.context.CalculationContext;
 import com.rotdb.shared.combat.domain.model.enums.BuffId;
@@ -7,14 +8,21 @@ import com.rotdb.shared.combat.domain.model.enums.Effect;
 import com.rotdb.shared.combat.domain.model.equipment.EquipmentSlot;
 import com.rotdb.shared.combat.domain.model.player.BuffContext;
 
+import java.util.Set;
+
 import static com.rotdb.shared.combat.domain.model.enums.AbilityTier.BASIC;
 
 public class BuffMultiplierResolver {
+    /** Other damage over time, such as Combust and Bloat, isn't a bleed. */
+    private static final Set<AbilityId> BLEEDS =
+            Set.of(AbilityId.DISMEMBER, AbilityId.SLAUGHTER, AbilityId.MASSACRE, AbilityId.PHANTOMSTRIKE);
+
     public static double resolve(CalculationContext context, AbilityHitsContext hit) {
         BuffContext buff = context.getBuffs();
         EquipmentSlot gloves = context.getEquipment().getGloves();
         double mod = 1;
-        if (buff.has(BuffId.SMASH) && gloves.getEffect().contains(Effect.GLOVESOFPASSAGE) && hit.isDot()) {
+        boolean bleed = hit.isDot() && BLEEDS.contains(context.getAbility().getId());
+        if (buff.has(BuffId.SMASH) && gloves.getEffect().contains(Effect.GLOVESOFPASSAGE) && bleed) {
             // The enchantment only improves the enhanced gloves
             if (buff.has(BuffId.ENCHANTMENTOFAGONY) && gloves.getEffect().contains(Effect.ENHANCED)) {
                 mod *= 1.25;
