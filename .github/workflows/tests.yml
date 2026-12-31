@@ -1,0 +1,55 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  java:
+    name: Java tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: rotdb
+          POSTGRES_PASSWORD: only-for-tests
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/rotdb
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: only-for-tests
+      # schema.sql already contains everything up to this migration, so only later ones run.
+      SPRING_FLYWAY_BASELINEVERSION: 16
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Create the empty tables
+        env:
+          PGPASSWORD: only-for-tests
+        run: psql -h localhost -U postgres -d rotdb -q -v ON_ERROR_STOP=1 -f src/test/resources/db/schema.sql
+
+      - name: Run the tests
+        run: ./mvnw -B test
