@@ -218,8 +218,7 @@ export default function CombatSettings({
     );
   }, [selectedPocket]);
 
-  const bolts =
-    style === "RANGED" ? getEnchantedBolts(selectedEquipmentBySlot?.AMMO) : null;
+  const bolts = getEnchantedBolts(mainhand, selectedEquipmentBySlot?.AMMO);
 
   function setQueryForSlot(slot, value) {
     setQueries((prev) => ({ ...prev, [slot]: value }));

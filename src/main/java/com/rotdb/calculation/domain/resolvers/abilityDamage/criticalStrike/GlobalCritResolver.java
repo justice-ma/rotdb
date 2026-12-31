@@ -14,7 +14,6 @@ public class GlobalCritResolver {
     public static CritBonus resolve (BuffContext buff, FamiliarContext familiar, EquipmentModel equipment, PerkContext perk) {
         EquipmentSlot pocket = equipment.getPocket();
         EquipmentSlot ring = equipment.getRing();
-        EquipmentSlot ammo = equipment.getAmmo();
         EquipmentSlot mainhand = equipment.getMainhand();
         equipment.setTuskaPieces(equipment.countSetPieces(Effect.WARPRIESTOFTUSKA, buff,
                 equipment.getHead(), equipment.getBody(), equipment.getLegs(), equipment.getBoots(), equipment.getGloves(), equipment.getCape()));
@@ -76,10 +75,6 @@ public class GlobalCritResolver {
             } else {
                 criticalStrikeChance += 0.03;
             }
-        }
-
-        if (ammo.getEffect().contains(Effect.DEATHSPOREARROWS) && mainhand.getClazz() == CombatStyles.RANGED) {
-            criticalStrikeChance += 0.03;
         }
 
         if (perk.has(Perks.BITING)) {

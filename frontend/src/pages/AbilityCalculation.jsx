@@ -656,8 +656,7 @@ export default function AbilityCalculation({ clientId, sessionId }) {
 
   const needsMainhand = !equipmentIds.MAINHAND;
 
-  const bolts =
-    style === "RANGED" ? getEnchantedBolts(selectedEquipmentBySlot.AMMO) : null;
+  const bolts = getEnchantedBolts(mainhand, selectedEquipmentBySlot.AMMO);
 
   useEffect(() => {
     if (!selectedAbility) return;

@@ -10,7 +10,10 @@ const ENCHANTED_BOLTS = {
   ONYXE: { name: "Onyx", defaultChance: 10 },
 };
 
-export function getEnchantedBolts(ammo) {
+/** The equipped enchanted bolts, or null. Bolts only work with a crossbow. */
+export function getEnchantedBolts(mainhand, ammo) {
+  if (mainhand?.style !== "BOLT") return null;
+
   const effect = (ammo?.effects ?? []).find((id) => ENCHANTED_BOLTS[id]);
   return effect ? ENCHANTED_BOLTS[effect] : null;
 }

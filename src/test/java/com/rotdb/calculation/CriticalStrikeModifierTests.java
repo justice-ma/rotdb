@@ -94,6 +94,9 @@ class CriticalStrikeModifierTests {
                     ring(c, Effect.STALKERSRING);
                     c.getEquipment().getMainhand().setStyle(WeaponStyle.BOLT);
                 }, 10, 50),
+                // The update of 2 March 2026 removed their 3%
+                crit("Deathspore arrows", CombatStyles.RANGED,
+                        c -> c.getEquipment().getAmmo().getEffect().add(Effect.DEATHSPOREARROWS), 10, 50),
                 crit("Kal'gerion demon", CombatStyles.MAGIC, c -> c.getFamiliar().setName(Familiars.KALGERIONDEMON), 11, 50),
                 crit("Kal'gerion scroll", CombatStyles.MAGIC, c -> buff(c, BuffId.KALG), 15, 50),
                 crit("Eclipsed Soul", CombatStyles.MAGIC, c -> buff(c, BuffId.ECLIPSEDSOUL), 14, 50),
