@@ -186,6 +186,23 @@ class TrainingDummyReadingTests {
     }
 
     /**
+     * Read on a developer world on 2026-12-31: level 120, a Masterwork 2h sword and Berserk, no other gear, perks, potions
+     * or prayers, in max hit mode. The hit cap comes after Vulnerability, or the second hit would be 31,663.
+     */
+    @ParameterizedTest(name = "Vulnerability {0}: {1}")
+    @CsvSource({"false, 28785", "true, 30000"})
+    void theHitCapComesAfterVulnerability(boolean vulnerability, int hit) {
+        CalculationContext state = maceAndBerserkState();
+        state.getEquipment().getMainhand().setSlot(Slots.TWOHANDED);
+        state.getEquipment().getMainhand().setDamageTier(100);
+        if (vulnerability) state.getBuffs().getBuffSet().add(BuffId.VULNED);
+
+        List<HitResult> hits = calculate(AbilityId.OVERPOWER, state);
+
+        assertEquals(List.of(hit), hits.stream().map(HitResult::getHitMaxCrit).toList());
+    }
+
+    /**
      * Read on the live game on 2026-12-30, because the developer world didn't have the bolt update of 2026-12-14 yet.
      * Main-hand Blightbound crossbow, master ranged cape and Nightblood ring, no relevant perks. The game showed 1266
      * ability damage, or 1318 with an elder overload. The dummy was at full life for ruby, and weak to magic for pearl.
