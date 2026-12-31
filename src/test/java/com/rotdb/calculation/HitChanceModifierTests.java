@@ -130,9 +130,15 @@ class HitChanceModifierTests {
                     c.getBuffs().getBuffStacks().put(BuffId.REAPERSTACKS, 30);
                 }, 3),
                 bonus("Jas dragonbane arrows against dragons", CombatStyles.RANGED, c -> {
+                    c.getEquipment().getMainhand().setStyle(WeaponStyle.ARROW);
                     c.getEquipment().getAmmo().getEffect().add(Effect.JASDRAGONBANE);
                     target(c, TargetTags.DRAGON);
                 }, 20),
+                bonus("Jas dragonbane arrows with a crossbow", CombatStyles.RANGED, c -> {
+                    c.getEquipment().getMainhand().setStyle(WeaponStyle.BOLT);
+                    c.getEquipment().getAmmo().getEffect().add(Effect.JASDRAGONBANE);
+                    target(c, TargetTags.DRAGON);
+                }, 0),
                 bonus("Keris against kalphites", CombatStyles.MELEE, c -> {
                     weapon(c, Effect.KERIS);
                     target(c, TargetTags.KERIS);

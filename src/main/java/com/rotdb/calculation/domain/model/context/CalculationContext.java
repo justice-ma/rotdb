@@ -37,11 +37,21 @@ public class CalculationContext {
     private double hitChance;
     private HitCapMode hitCapMode;
     private boolean targetFacingAway = true;
+    /** Set while a hit is worked out with and without an enchanted bolt's proc. Null when its chance counts instead. */
+    private Boolean boltTriggered;
     private EffectiveStatsResult effectiveStatsResult;
     private DerivedStatsResult derivedStatsResult;
 
     public boolean debug = false;
     public boolean finalPrint = false;
+
+    public Boolean getBoltTriggered() {
+        return boltTriggered;
+    }
+
+    public void setBoltTriggered(Boolean boltTriggered) {
+        this.boltTriggered = boltTriggered;
+    }
 
     public EquipmentSlot getEquipmentSlot() {
         return equipmentSlot;

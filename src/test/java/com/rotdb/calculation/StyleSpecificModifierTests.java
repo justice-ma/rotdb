@@ -98,6 +98,41 @@ class StyleSpecificModifierTests {
         assertEveryHit(atLife(withQuiver(contextFor(AbilityId.CORRUPTIONSHOT)), 10), 1, 1);
     }
 
+    /** Bolts only work with a crossbow and arrows only with a bow (project owner, 2026-12-31). */
+    @ParameterizedTest
+    @EnumSource(value = Effect.class, names = {"FULARROWS", "JASDRAGONBANE", "JASDEMONBANE", "OPALE", "PEARLE", "SAPPHIREE",
+            "RUBYE", "DIAMONDE", "DRAGONSTONEE", "ONYXE"})
+    void ammoOnlyWorksWithItsOwnKindOfWeapon(Effect ammo) {
+        WeaponStyle wrongWeapon = weaponFor(ammo) == WeaponStyle.BOLT ? WeaponStyle.ARROW : WeaponStyle.BOLT;
+        for (WeaponStyle weapon : List.of(wrongWeapon, WeaponStyle.THROWN)) {
+            CalculationContext context = withBolts(contextFor(AbilityId.SNIPE), ammo, 100);
+            context.getEquipment().getMainhand().setStyle(weapon);
+            context.getTarget().setWeakness(CombatStyles.MAGIC);
+            context.getTarget().getTags().addAll(List.of(TargetTags.DRAGON, TargetTags.DEMON));
+
+            assertTotal(context, 1, 0, 0);
+        }
+    }
+
+    /**
+     * Spirits keep fighting after a switch to a ranged weapon. The wiki's Ability damage page says that on-hit effects, which
+     * ammunition and the quiver are, don't affect them.
+     */
+    @ParameterizedTest
+    @EnumSource(value = Effect.class, names = {
+            "FULARROWS", "JASDRAGONBANE", "OPALE", "PEARLE", "SAPPHIREE", "RUBYE", "DIAMONDE", "DRAGONSTONEE", "ONYXE"})
+    void ammoAndTheQuiverDoNotBoostConjures(Effect ammo) {
+        for (AbilityId spirit : List.of(AbilityId.CONJURESKELETONWARRIOR, AbilityId.CONJUREPUTRIDZOMBIE)) {
+            CalculationContext context = contextFor(spirit);
+            context.getEquipment().getMainhand().setClazz(CombatStyles.RANGED);
+            context.getEquipment().setCombatStyle(CombatStyles.RANGED);
+            context.getTarget().setWeakness(CombatStyles.MAGIC);
+            context.getTarget().getTags().add(TargetTags.DRAGON);
+
+            assertTotal(atLife(withQuiver(withBolts(context, ammo, 100)), 10), 1, 0, 0);
+        }
+    }
+
     /** Ammo can stay equipped next to a melee, magic or necromancy weapon, which doesn't fire it. */
     @ParameterizedTest
     @EnumSource(value = Effect.class, names = {
@@ -264,7 +299,17 @@ class StyleSpecificModifierTests {
 
     private static CalculationContext withAmmo(CalculationContext context, Effect ammo) {
         context.getEquipment().getAmmo().getEffect().add(ammo);
+        if (context.getEquipment().getCombatStyle() == CombatStyles.RANGED) {
+            context.getEquipment().getMainhand().setStyle(weaponFor(ammo));
+        }
         return context;
+    }
+
+    private static WeaponStyle weaponFor(Effect ammo) {
+        return switch (ammo) {
+            case FULARROWS, JASDRAGONBANE, JASDEMONBANE -> WeaponStyle.ARROW;
+            default -> WeaponStyle.BOLT;
+        };
     }
 
     private static CalculationContext withBolts(CalculationContext context, Effect bolts, int chance) {

@@ -67,6 +67,10 @@ class InvisibleAbilityModifierTests {
 
                 multiplier("Wen arrows on an enhanced ability, 10 stacks", CombatStyles.RANGED, AbilityId.SNIPE, c -> wen(c, 10), 1.3),
                 multiplier("Wen arrows on an enhanced ability, 9 stacks", CombatStyles.RANGED, AbilityId.SNIPE, c -> wen(c, 9), 1),
+                multiplier("Wen arrows with a crossbow, 10 stacks", CombatStyles.RANGED, AbilityId.SNIPE, c -> {
+                    wen(c, 10);
+                    c.getEquipment().getMainhand().setStyle(WeaponStyle.BOLT);
+                }, 1),
                 multiplier("Wen arrows on a basic, 10 stacks", CombatStyles.RANGED, AbilityId.PIERCINGSHOT, c -> wen(c, 10), 1, 1),
 
                 multiplier("Crumble Undead against undead", CombatStyles.MAGIC, AbilityId.SONICWAVE, c -> {
@@ -114,6 +118,7 @@ class InvisibleAbilityModifierTests {
     }
 
     private static void wen(CalculationContext context, int stacks) {
+        context.getEquipment().getMainhand().setStyle(WeaponStyle.ARROW);
         context.getEquipment().getAmmo().getEffect().add(Effect.WENARROWS);
         context.getBuffs().getBuffStacks().put(BuffId.WENSTACKS, stacks);
     }

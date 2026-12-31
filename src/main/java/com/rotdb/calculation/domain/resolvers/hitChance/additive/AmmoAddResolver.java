@@ -4,15 +4,15 @@ import com.rotdb.calculation.domain.model.context.CalculationContext;
 import com.rotdb.shared.combat.domain.model.context.TargetContext;
 import com.rotdb.shared.combat.domain.model.enums.Effect;
 import com.rotdb.shared.combat.domain.model.enums.TargetTags;
-import com.rotdb.shared.combat.domain.model.equipment.EquipmentSlot;
+import com.rotdb.shared.combat.domain.model.equipment.EquipmentModel;
 
 public class AmmoAddResolver {
     public static int resolve(CalculationContext context) {
-        EquipmentSlot ammo = context.getEquipment().getAmmo();
+        EquipmentModel equipment = context.getEquipment();
         TargetContext target = context.getTarget();
         int add = 0;
-        if ((ammo.getEffect().contains(Effect.JASDRAGONBANE) && target.has(TargetTags.DRAGON)) ||
-                (ammo.getEffect().contains(Effect.JASDEMONBANE) && target.has(TargetTags.DEMON))) {
+        if ((equipment.hasArrows(Effect.JASDRAGONBANE) && target.has(TargetTags.DRAGON)) ||
+                (equipment.hasArrows(Effect.JASDEMONBANE) && target.has(TargetTags.DEMON))) {
             add += 20;
         }
         return add;

@@ -12,6 +12,7 @@ import com.rotdb.shared.combat.domain.model.enums.Effect;
 import com.rotdb.shared.combat.domain.model.enums.HitCapMode;
 import com.rotdb.shared.combat.domain.model.enums.HitType;
 import com.rotdb.shared.combat.domain.model.enums.Slots;
+import com.rotdb.shared.combat.domain.model.enums.WeaponStyle;
 import com.rotdb.shared.combat.domain.model.player.SpellContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -120,6 +121,21 @@ class CrystalRainArrowsModifierTests {
         assertEquals(7_335, procs.getFirst().getHitMaxNonCrit());
     }
 
+    /**
+     * Diamond bolts work like ruby: one proc makes every arrow deal 125% more. On the wiki, a proc's damage boost applies to
+     * arrow 1 and therefore to all arrows.
+     */
+    @ParameterizedTest(name = "{0}x{0}, {1}% chance: {2}")
+    @CsvSource({"5, 100, 157500", "5, 5, 74375", "3, 100, 73500", "1, 100, 31500"})
+    void diamondBoltsRaiseEveryArrowThatLands(int size, int chance, int expected) {
+        DamageResult result = calculate(withBolts(crystalRain(size), Effect.DIAMONDE, chance));
+
+        assertEquals(expected, averageDamage(result), ROUNDING);
+        if (chance == 100 && size == 5) {
+            for (HitResult arrow : result.getHit()) assertEquals(28_125, arrow.getHitMinNonCrit());
+        }
+    }
+
     /** Only the first arrow is certain to land on targets below 5x5. A 2x2 has room for three of the others. */
     @ParameterizedTest(name = "{0}x{0}: {1} to {2}")
     @CsvSource({"1, 12500, 15500", "2, 12500, 62000", "3, 12500, 77500", "4, 12500, 77500", "5, 62500, 77500"})
@@ -171,6 +187,7 @@ class CrystalRainArrowsModifierTests {
     /** Bolts need a crossbow, so Crystal Rain comes from an Essence of Finality here. */
     private static DamageRequest withBolts(DamageRequest request, Effect bolts, int chance) {
         request.getEquipment().getMainhand().setTitle("Ascension crossbow");
+        request.getEquipment().getMainhand().setStyle(WeaponStyle.BOLT);
         request.getEquipment().getMainhand().setSlot(Slots.MAINHAND);
         request.getEquipment().getNeck().setTitle("Essence of Finality amulet");
         request.getEquipment().getAmmo().getEffect().add(bolts);

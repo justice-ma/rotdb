@@ -1,6 +1,7 @@
 package com.rotdb.calculation.domain.resolvers.abilityDamage.npc;
 
 import com.rotdb.calculation.domain.model.context.CalculationContext;
+import com.rotdb.shared.combat.domain.model.enums.AbilityTier;
 import com.rotdb.shared.combat.domain.model.enums.BuffId;
 import com.rotdb.shared.combat.domain.model.enums.Effect;
 import com.rotdb.shared.combat.domain.model.enums.TargetTags;
@@ -18,11 +19,12 @@ public class TargetStatusMultiplierResolver {
         return context.getBuffs().has(BuffId.CROESUSSPORED) ? 1.1 : 1;
     }
 
-    /** Havensilver weapons and ammunition only deal more damage to sanguine creatures. */
+    /** Havensilver weapons and bolts only deal more damage to sanguine creatures. Conjures don't use the player's bolts. */
     public static double resolveHavensilver(CalculationContext context) {
         EquipmentModel equipment = context.getEquipment();
+        boolean conjure = context.getAbility().getId().getTier() == AbilityTier.CONJURE;
         boolean havensilver = equipment.getMainhand().getEffect().contains(Effect.HAVENSILVER)
-                || equipment.getAmmo().getEffect().contains(Effect.HAVENSILVER);
+                || !conjure && equipment.hasBolts(Effect.HAVENSILVER);
         return havensilver && context.getTarget().has(TargetTags.SANGUINE) ? 1.5 : 1;
     }
 

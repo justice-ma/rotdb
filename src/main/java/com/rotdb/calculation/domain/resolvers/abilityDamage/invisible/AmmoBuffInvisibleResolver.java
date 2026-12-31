@@ -5,14 +5,12 @@ import com.rotdb.shared.combat.domain.model.context.AbilityHitsContext;
 import com.rotdb.calculation.domain.model.context.CalculationContext;
 import com.rotdb.shared.combat.domain.model.context.TargetContext;
 import com.rotdb.shared.combat.domain.model.enums.*;
-import com.rotdb.shared.combat.domain.model.equipment.EquipmentSlot;
 import com.rotdb.shared.combat.domain.model.player.BuffContext;
 import com.rotdb.shared.combat.domain.model.player.SpellContext;
 
 public class AmmoBuffInvisibleResolver {
     public static double resolve(CalculationContext context, AbilityHitsContext hit, int hitIndex) {
         CombatStyles style = context.getEquipment().getCombatStyle();
-        EquipmentSlot ammo = context.getEquipment().getAmmo();
         AbilityContext ability = context.getAbility();
         TargetContext target = context.getTarget();
         BuffContext buff = context.getBuffs();
@@ -36,7 +34,7 @@ public class AmmoBuffInvisibleResolver {
             }
         }
 
-        if (style == CombatStyles.RANGED && ammo.getEffect().contains(Effect.WENARROWS) && buff.has(BuffId.WENSTACKS) && buff.stacks(BuffId.WENSTACKS) == 10) {
+        if (style == CombatStyles.RANGED && context.getEquipment().hasArrows(Effect.WENARROWS) && buff.has(BuffId.WENSTACKS) && buff.stacks(BuffId.WENSTACKS) == 10) {
             if (hit.getTier() == AbilityTier.ENHANCED || hit.getTier() == AbilityTier.ULTIMATE) {
                 return 1.3;
             }

@@ -3,7 +3,7 @@ package com.rotdb.shared.combat.domain.model.context;
 import com.rotdb.shared.combat.domain.model.enums.AbilityTier;
 import com.rotdb.shared.combat.domain.model.enums.HitType;
 
-public class AbilityHitsContext {
+public class AbilityHitsContext implements Cloneable {
     private int parentIndex, critMin, critMax, critDamage, nonCritMin, nonCritMax, nonCritDamage, currentDamage,
             currentMin, currentMax, bolgMin, bolgMax, bolgDamage, dragonfireMin, dragonfireMax, hitTiming;
     private double min, max, critChanceModifier, critDamageModifier, minCritDamage, maxCritDamage, averageCritDamage, expectedOccurences;
@@ -49,6 +49,14 @@ public class AbilityHitsContext {
         this.expectedOccurences = 1;
     }
 
+    public AbilityHitsContext copy() {
+        try {
+            return (AbilityHitsContext) super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     public void calculateDamages (double mod) {
         setCurrentMin(roundDown(getCurrentMin() * mod));
         setCurrentMax(roundDown(getCurrentMax() * mod));
@@ -91,6 +99,9 @@ public class AbilityHitsContext {
 
     /** The game rolls the hit and its critical strike bonus separately, so their averages are multiplied. */
     public void setCritAndNonDamages (double critChance, double minCritDamage, double maxCritDamage, double averageCritDamage) {
+        this.minCritDamage = minCritDamage;
+        this.maxCritDamage = maxCritDamage;
+        this.averageCritDamage = averageCritDamage;
         double averageHit = (getCurrentMin() + getCurrentMax()) / 2.0;
         this.critMax = roundDown(getCurrentMax() * (1 + maxCritDamage));
         this.critMin = roundDown(getCurrentMin() * (1 + minCritDamage));

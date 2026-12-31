@@ -10,6 +10,9 @@ import com.rotdb.shared.combat.domain.model.enums.HitCapMode;
  * ordinary hits and critical strikes are capped before they are mixed into the overall damage.
  */
 public class HitCapModifier implements Modifier {
+    /** Enough to be within 1 damage of the exact average for the FSOA's range of 10% */
+    private static final int CRIT_BONUS_STEPS = 10;
+
     @Override
     public void apply(CalculationContext context) {
         int hitCap = context.getHitCapMode() == HitCapMode.CAP_30000 ? 30_000 :
@@ -23,11 +26,12 @@ public class HitCapModifier implements Modifier {
     private static void cap(AbilityHitsContext hit, int hitCap) {
         double critShare = critShare(hit);
 
-        hit.setCritDamage(cappedAverage(hit.getCritMin(), hit.getCritMax(), hit.getCritDamage(), hitCap));
+        hit.setCritDamage(cappedAverage(hit.getCritMin(), hit.getCritDamage(), lostByCrits(hit, hitCap), hitCap));
         hit.setCritMin(Math.min(hitCap, hit.getCritMin()));
         hit.setCritMax(Math.min(hitCap, hit.getCritMax()));
 
-        hit.setNonCritDamage(cappedAverage(hit.getNonCritMin(), hit.getNonCritMax(), hit.getNonCritDamage(), hitCap));
+        double lost = lostByRolls(hit.getNonCritMin(), hit.getNonCritMax(), hitCap);
+        hit.setNonCritDamage(cappedAverage(hit.getNonCritMin(), hit.getNonCritDamage(), lost, hitCap));
         hit.setNonCritMin(Math.min(hitCap, hit.getNonCritMin()));
         hit.setNonCritMax(Math.min(hitCap, hit.getNonCritMax()));
 
@@ -46,15 +50,32 @@ public class HitCapModifier implements Modifier {
     }
 
     /**
-     * Every roll from min to max is equally likely. Takes off what the rolls above the cap lose, spread over all rolls.
-     * The FSOA's critical strikes roll twice and are less spread out, so for them this is close, but could end below min.
+     * What the cap takes off the average critical strike. The FSOA rolls the critical strike bonus as well, apart from the
+     * damage, so this goes through its range in even steps. For other weapons every step has the same bonus.
      */
-    private static int cappedAverage(int min, int max, int average, int hitCap) {
-        if (max <= hitCap) return average;
-        if (min >= hitCap) return hitCap;
-        double aboveCap = max - hitCap;
-        double lost = aboveCap * aboveCap / (2 * (max - min));
-        return (int) Math.max(min, Math.round(average - lost));
+    private static double lostByCrits(AbilityHitsContext hit, int hitCap) {
+        double lowestBonus = 1 + hit.getMinCritDamage();
+        double highestBonus = 1 + hit.getMaxCritDamage();
+        double lowestRoll = hit.getCritMin() / lowestBonus;
+        double highestRoll = hit.getCritMax() / highestBonus;
+
+        double lost = 0;
+        for (int step = 0; step < CRIT_BONUS_STEPS; step++) {
+            double bonus = lowestBonus + (highestBonus - lowestBonus) * (step + 0.5) / CRIT_BONUS_STEPS;
+            lost += lostByRolls(lowestRoll * bonus, highestRoll * bonus, hitCap);
+        }
+        return lost / CRIT_BONUS_STEPS;
+    }
+
+    /** What the cap takes off the average when every roll from min to max is equally likely. */
+    private static double lostByRolls(double min, double max, int hitCap) {
+        if (max <= hitCap) return 0;
+        if (min >= hitCap) return (min + max) / 2 - hitCap;
+        return (max - hitCap) * (max - hitCap) / (2 * (max - min));
+    }
+
+    private static int cappedAverage(int min, int average, double lost, int hitCap) {
+        return (int) Math.clamp(Math.round(average - lost), Math.min(min, hitCap), hitCap);
     }
 
     private static int mix(int nonCrit, int crit, double critShare) {

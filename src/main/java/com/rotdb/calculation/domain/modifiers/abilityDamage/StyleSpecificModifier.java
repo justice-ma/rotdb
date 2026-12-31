@@ -8,6 +8,7 @@ import com.rotdb.calculation.domain.resolvers.abilityDamage.styleSpecific.BoltRe
 import com.rotdb.calculation.domain.resolvers.abilityDamage.styleSpecific.FlatAdd;
 import com.rotdb.calculation.domain.resolvers.abilityDamage.styleSpecific.PernixQuiverResolver;
 import com.rotdb.calculation.domain.resolvers.abilityDamage.styleSpecific.StyleSpecificAggregator;
+import com.rotdb.shared.combat.domain.model.enums.AbilityTier;
 import com.rotdb.shared.combat.domain.model.enums.HitType;
 
 
@@ -23,7 +24,7 @@ public class StyleSpecificModifier implements Modifier {
 
         for (int i = 0; i < hits; i++) {
             AbilityHitsContext hit = context.getAbility().getHits().get(i);
-            if (!hit.isDot()) {
+            if (!hit.isDot() && hit.getTier() != AbilityTier.CONJURE) {
                 hit.boostBeforeRoll(mod);
                 hit.setCurrentMin(hit.getCurrentMin() + boltAdd.min());
                 hit.setCurrentMax(hit.getCurrentMax() + boltAdd.max());

@@ -6,15 +6,21 @@ import com.rotdb.shared.combat.domain.model.enums.BuffId;
 import com.rotdb.shared.combat.domain.model.enums.CombatStyles;
 import com.rotdb.shared.combat.domain.model.enums.Effect;
 
+import java.util.EnumSet;
+import java.util.Set;
+
 /**
- * Enchanted bolts, which only trigger on some hits. Like book uptime, the effect is averaged: at a 5% chance every hit
- * gets 5% of it, and at 100% every hit triggers.
+ * Enchanted bolts, which only trigger on some hits. {@link com.rotdb.calculation.domain.engine.PostCriticalPipeline} works
+ * out every hit with and without a proc, and mixes the two by the chance.
  * <p>
  * Values are from the update of 2026-12-14:
  * <a href="https://runescape.wiki/w/Update:Enchanted_Bolts_Rebalance_%26_Cosmetic_Gifting">Enchanted Bolts Rebalance</a>.
  * The in-game readings in {@code TrainingDummyReadingTests} confirm the damage, except for ruby below full life.
  */
 public class BoltResolver {
+    private static final Set<Effect> ENCHANTED_BOLTS = EnumSet.of(Effect.OPALE, Effect.PEARLE, Effect.SAPPHIREE,
+            Effect.RUBYE, Effect.DIAMONDE, Effect.DRAGONSTONEE, Effect.ONYXE);
+
     // TODO: Emerald and topaz bolts, diamond's 100% hit chance, and the Sirenic and Gemstone effects that can happen
     //  when no bolt triggers
     public static double resolve(CalculationContext context) {
@@ -56,8 +62,10 @@ public class BoltResolver {
         return 2 * triggerChance(context);
     }
 
-    /** The chance the user entered, or the bolt's own chance if they didn't enter one. */
-    private static double triggerChance(CalculationContext context) {
+    /** The chance the user entered, or the bolt's own chance if they didn't enter one. 0 without enchanted bolts. */
+    public static double triggerChance(CalculationContext context) {
+        if (ENCHANTED_BOLTS.stream().noneMatch(bolts -> hasBolts(context, bolts))) return 0;
+        if (context.getBoltTriggered() != null) return context.getBoltTriggered() ? 1 : 0;
         if (context.getBuffs().has(BuffId.BOLTPROCCHANCE)) {
             return context.getBuffs().stacks(BuffId.BOLTPROCCHANCE) / 100.0;
         }
@@ -66,6 +74,6 @@ public class BoltResolver {
 
     private static boolean hasBolts(CalculationContext context, Effect bolts) {
         return context.getEquipment().getCombatStyle() == CombatStyles.RANGED
-                && context.getEquipment().getAmmo().getEffect().contains(bolts);
+                && context.getEquipment().hasBolts(bolts);
     }
 }

@@ -13,6 +13,7 @@ import com.rotdb.shared.combat.domain.model.enums.HitType;
 import com.rotdb.shared.combat.domain.model.enums.Perks;
 import com.rotdb.shared.combat.domain.model.enums.Slots;
 import com.rotdb.shared.combat.domain.model.enums.TargetTags;
+import com.rotdb.shared.combat.domain.model.enums.WeaponStyle;
 import com.rotdb.shared.combat.domain.model.player.SpellContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -106,6 +107,7 @@ class SplitSoulInjectorTests {
     void havensilverCountsForTheHitAndForSplitSoul() {
         DamageRequest request = basicAttack(1315);
         request.getTarget().setTags(EnumSet.of(TargetTags.SANGUINE));
+        request.getEquipment().getMainhand().setStyle(WeaponStyle.BOLT);
         request.getEquipment().getAmmo().getEffect().add(Effect.HAVENSILVER);
 
         assertEquals(List.of(1972, 1182), calculate(request).stream().map(HitResult::getHitMinNonCrit).toList());
@@ -176,6 +178,7 @@ class SplitSoulInjectorTests {
         request.setAbilityId(AbilityId.RANGEDAUTO);
         request.getEquipment().getMainhand().setTitle("Ascension crossbow");
         request.getEquipment().getMainhand().setClazz(CombatStyles.RANGED);
+        request.getEquipment().getMainhand().setStyle(WeaponStyle.BOLT);
         request.getEquipment().getAmmo().getEffect().add(Effect.DRAGONSTONEE);
         request.getBuffs().getBuffStacks().put(BuffId.BOLTPROCCHANCE, 100);
 

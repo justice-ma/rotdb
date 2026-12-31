@@ -15,6 +15,7 @@ import com.rotdb.shared.combat.domain.model.enums.HitCapMode;
 import com.rotdb.shared.combat.domain.model.enums.Perks;
 import com.rotdb.shared.combat.domain.model.enums.Slots;
 import com.rotdb.shared.combat.domain.model.enums.TargetTags;
+import com.rotdb.shared.combat.domain.model.enums.WeaponStyle;
 import com.rotdb.shared.combat.domain.model.player.SpellContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -136,11 +137,23 @@ class NpcModifierTests {
     @ParameterizedTest(name = "on {0}: {1}")
     @CsvSource({"SANGUINE, 15000", "UNDEAD, 10000"})
     void havensilverOnlyBoostsHitsOnSanguineCreatures(TargetTags target, int expected) {
+        assertEquals(expected, hitOf10000(withHavensilverBolts(WeaponStyle.BOLT, target), AbilityId.RANGEDAUTO));
+    }
+
+    /** Bolts need a crossbow, and spirits don't fire them (project owner, 2026-12-31). */
+    @Test
+    void havensilverBoltsOnlyBoostTheCrossbowsOwnHits() {
+        assertEquals(10_000, hitOf10000(withHavensilverBolts(WeaponStyle.ARROW, TargetTags.SANGUINE), AbilityId.RANGEDAUTO));
+        assertEquals(10_000,
+                hitOf10000(withHavensilverBolts(WeaponStyle.BOLT, TargetTags.SANGUINE), AbilityId.CONJURESKELETONWARRIOR));
+    }
+
+    private static CalculationContext withHavensilverBolts(WeaponStyle weapon, TargetTags target) {
         CalculationContext context = fighting(CombatStyles.RANGED);
         context.getTarget().getTags().add(target);
+        context.getEquipment().getMainhand().setStyle(weapon);
         context.getEquipment().getAmmo().getEffect().add(Effect.HAVENSILVER);
-
-        assertEquals(expected, hitOf10000(context, AbilityId.RANGEDAUTO));
+        return context;
     }
 
     /**

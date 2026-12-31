@@ -4,6 +4,7 @@ import com.rotdb.calculation.domain.model.context.CalculationContext;
 import com.rotdb.shared.combat.domain.model.enums.CombatStyles;
 import com.rotdb.shared.combat.domain.model.enums.Effect;
 import com.rotdb.shared.combat.domain.model.enums.BuffId;
+import com.rotdb.shared.combat.domain.model.enums.WeaponStyle;
 import com.rotdb.shared.combat.domain.model.player.BuffContext;
 import com.rotdb.shared.combat.domain.model.player.SkillsContext;
 
@@ -277,6 +278,16 @@ public class EquipmentModel {
 
     public void setAmmo(EquipmentSlot ammo) {
         this.ammo = ammo;
+    }
+
+    /** Bolts only work with a crossbow in the main hand. */
+    public boolean hasBolts(Effect bolts) {
+        return getMainhand().getStyle() == WeaponStyle.BOLT && getAmmo().getEffect().contains(bolts);
+    }
+
+    /** Arrows only work with a bow, chargebows included. */
+    public boolean hasArrows(Effect arrows) {
+        return getMainhand().getStyle() == WeaponStyle.ARROW && getAmmo().getEffect().contains(arrows);
     }
 
     public EquipmentSlot getRing() {

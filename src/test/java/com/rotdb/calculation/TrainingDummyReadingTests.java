@@ -707,6 +707,7 @@ class TrainingDummyReadingTests {
         CalculationContext state = BaseCombatState.baseState();
         state.getEquipment().getMainhand().setClazz(CombatStyles.RANGED);
         state.getEquipment().getMainhand().setSlot(Slots.MAINHAND);
+        state.getEquipment().getMainhand().setStyle(WeaponStyle.BOLT);
         state.getEquipment().getAmmo().getEffect().add(bolts);
         state.getBuffs().getBuffStacks().put(BuffId.BOLTPROCCHANCE, triggerChance);
         if (buff != null) state.getBuffs().getBuffSet().add(buff);

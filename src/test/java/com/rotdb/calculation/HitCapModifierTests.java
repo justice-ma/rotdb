@@ -13,7 +13,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Checks the limit on the damage of a single hit.
@@ -83,20 +82,28 @@ class HitCapModifierTests {
         assertEquals(average, capped(HitCapMode.CAP_30000, hit(min, max, critChance)).getCurrentDamage(), 1);
     }
 
-    /** The FSOA rolls the critical strike bonus as well, here from 65% to 75%, so few of its hits are near the lowest. */
-    @Test
-    void theAverageIsNeverBelowTheLowestHit() {
+    /**
+     * The FSOA rolls the critical strike bonus as well, here from 65% to 75%, so its hits are less evenly spread. The
+     * average is compared with that of every combination of a damage roll and a bonus.
+     */
+    @ParameterizedTest(name = "{0} to {1}")
+    @CsvSource({"18150, 20625", "17000, 18500", "14000, 20000", "16500, 17500"})
+    void theFsoaRollsItsCriticalStrikeBonusToo(int min, int max) {
         AbilityHitsContext hit = new AbilityHitsContext();
-        hit.setCurrentMin(18_150);
-        hit.setCurrentMax(20_625);
-        hit.setCurrentDamage(19_387);
+        hit.setCurrentMin(min);
+        hit.setCurrentMax(max);
+        hit.setCurrentDamage((min + max) / 2);
         hit.setCritAndNonDamages(0.5, 0.65, 0.75, 0.7);
+        double total = 0;
+        int steps = 1000;
+        for (int i = 0; i < steps; i++) {
+            double roll = min + (max - min) * (i + 0.5) / steps;
+            for (int j = 0; j < steps; j++) total += Math.min(30_000, roll * (1.65 + 0.1 * (j + 0.5) / steps));
+        }
 
         capped(HitCapMode.CAP_30000, hit);
 
-        assertEquals(29_947, hit.getCritMin());
-        assertEquals(29_999, hit.getCritDamage(), 60);
-        assertTrue(hit.getCritDamage() >= hit.getCritMin());
+        assertEquals(total / steps / steps, hit.getCritDamage(), 2);
     }
 
     /** Shadow Tendrils always critically strikes, so its overall damage is that of a critical strike, whatever its chance. */
