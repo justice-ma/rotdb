@@ -81,10 +81,7 @@ function buildStackedGroups(hits, hitsWithoutBoltProcs, metric, critMode) {
   for (const hit of hits) {
     const type = hit.hitType ?? "BASE";
 
-    const value =
-      critMode === CRIT_MODE.NON_CRIT && type === "INSTABILITY"
-        ? 0
-        : getMetricValue(hit, metric, critMode);
+    const value = getMetricValue(hit, metric, critMode);
 
     if (!isProcHit(type)) {
       // Most bolts raise the hit itself, so their share is what's left after taking off the hit without a proc

@@ -284,12 +284,12 @@ class TrainingDummyReadingTests {
     void bloodTitheDoesNotBoostLightningSurges() {
         CalculationContext state = staffAndBloodTitheState();
         state.getBuffs().getBuffSet().add(BuffId.INSTABILITY);
-        // Enough critical strike chance to set off a surge every time, because results are scaled by how likely it is
-        state.getPerks().getPerk().put(Perks.BITING, 50);
 
         List<HitResult> hits = calculate(AbilityId.MAGICAUTO, state);
 
-        assertEquals(List.of(1938, 1346), hits.stream().map(HitResult::getHitMinNonCrit).toList());
+        assertEquals(1938, hits.get(0).getHitMinNonCrit());
+        // Only a critical strike sets off a surge, so the lowest surge is in the critical strike values
+        assertEquals(1346, hits.get(1).getHitMinCrit());
     }
 
     /**

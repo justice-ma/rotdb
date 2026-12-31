@@ -31,10 +31,13 @@ public class AggregationModifier implements Modifier {
         for (int i = 0; i < hits; i++) {
             AbilityHitsContext hit = context.getAbility().getHits().get(i);
 
+            if (hit.getType() == HitType.INSTABILITY) weighSurge(hit, surgesGuaranteed);
+
             if (hit.getType() == HitType.BASE ||
                     hit.getType() == HitType.SPLITSOUL ||
                     hit.getType() == HitType.PERFECTEQUILIBRIUM ||
                     hit.getType() == HitType.DRAGONFIRE ||
+                    hit.getType() == HitType.INSTABILITY ||
                     hit.getType() == HitType.POISON) {
                 min += hit.getCurrentMin();
                 max += hit.getCurrentMax();
@@ -51,29 +54,6 @@ public class AggregationModifier implements Modifier {
                 if (hit.getType() == HitType.BASE || hit.getType() == HitType.POISON) {
                     minCoeff += hit.getMin() * 100 + 1E-9;
                     maxCoeff += hit.getMax() * 100 + 1E-9;
-                }
-
-            } else if (hit.getType() == HitType.INSTABILITY) {
-                double w = hit.getExpectedOccurences();
-                avg += (int) Math.floor(hit.getCurrentDamage() * w);
-                max += hit.getCritMax();
-                critMin += hit.getNonCritMin();
-                critMax += hit.getCritMax();
-                critAvg += (hit.getNonCritMin() + hit.getCritMax()) / 2;
-
-                hit.setCurrentMin((int) (hit.getCurrentMin() * w));
-                hit.setCurrentMax((int) (hit.getCurrentMax() * w));
-                hit.setCurrentDamage((int) (hit.getCurrentDamage() * w));
-
-                hit.setNonCritMin((int) (hit.getNonCritMin() * w));
-                hit.setNonCritMax((int) (hit.getNonCritMax() * w));
-                hit.setNonCritDamage((int) (hit.getNonCritDamage() * w));
-
-                if (surgesGuaranteed) {
-                    min += hit.getCurrentMin();
-                    nonCritMin += hit.getNonCritMin();
-                    nonCritMax += hit.getNonCritMax();
-                    nonCritAvg += hit.getNonCritDamage();
                 }
             }
         }
@@ -94,5 +74,24 @@ public class AggregationModifier implements Modifier {
         context.getDamage().setMaxPercent(maxCoeff);
 
         Debug.finalDamageReport(context);
+    }
+
+    /**
+     * A surge only happens if the hit before it is a critical strike, but isn't always one itself. So when that hit is one,
+     * the surge goes from its ordinary minimum to its critical maximum, and when it isn't, there is no surge.
+     */
+    private static void weighSurge(AbilityHitsContext surge, boolean guaranteed) {
+        surge.setCritMin(surge.getNonCritMin());
+        surge.setCritDamage(surge.getCurrentDamage());
+
+        double chance = surge.getExpectedOccurences();
+        surge.setCurrentMin((int) (surge.getCurrentMin() * chance));
+        surge.setCurrentMax((int) (surge.getCurrentMax() * chance));
+        surge.setCurrentDamage((int) (surge.getCurrentDamage() * chance));
+
+        double nonCritChance = guaranteed ? chance : 0;
+        surge.setNonCritMin((int) (surge.getNonCritMin() * nonCritChance));
+        surge.setNonCritMax((int) (surge.getNonCritMax() * nonCritChance));
+        surge.setNonCritDamage((int) (surge.getNonCritDamage() * nonCritChance));
     }
 }
