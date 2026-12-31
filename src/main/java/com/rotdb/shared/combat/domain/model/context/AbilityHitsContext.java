@@ -69,6 +69,11 @@ public class AbilityHitsContext implements Cloneable {
         setNonCritDamage(roundDown(getNonCritDamage() * mod));
     }
 
+    /** Damage over time and conjured spirits don't set off on-hit effects, such as ammunition. */
+    public boolean triggersOnHitEffects() {
+        return !isDot() && getTier() != AbilityTier.CONJURE;
+    }
+
     /**
      * Boosts damage that hasn't been rolled yet. Until then the game keeps the fixed part, the minimum, apart from the
      * variable part on top, and rounds each down. For boosts after the roll, use {@link #calculateDamages}.

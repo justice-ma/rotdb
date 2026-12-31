@@ -280,9 +280,18 @@ public class EquipmentModel {
         this.ammo = ammo;
     }
 
+    public boolean hasCrossbow() {
+        return getMainhand().getStyle() == WeaponStyle.BOLT;
+    }
+
     /** Bolts only work with a crossbow in the main hand. */
+    /** Some effects exist as arrows and as bolts. */
+    public boolean hasAmmo(Effect ammo) {
+        return hasBolts(ammo) || hasArrows(ammo);
+    }
+
     public boolean hasBolts(Effect bolts) {
-        return getMainhand().getStyle() == WeaponStyle.BOLT && getAmmo().getEffect().contains(bolts);
+        return hasCrossbow() && getAmmo().getEffect().contains(bolts);
     }
 
     /** Arrows only work with a bow, chargebows included. */

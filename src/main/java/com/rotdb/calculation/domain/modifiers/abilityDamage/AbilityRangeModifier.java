@@ -1,5 +1,7 @@
 package com.rotdb.calculation.domain.modifiers.abilityDamage;
 
+import com.rotdb.calculation.domain.resolvers.abilityDamage.abilityRange.FirstNecromancerResolver;
+import com.rotdb.shared.combat.domain.model.enums.HitType;
 import com.rotdb.shared.combat.domain.model.context.AbilityHitsContext;
 import com.rotdb.calculation.domain.model.context.CalculationContext;
 import com.rotdb.calculation.domain.resolvers.Debug;
@@ -14,14 +16,25 @@ public class AbilityRangeModifier implements Modifier {
         AbilityRangeBonus bonus = AbilityRangeBonusResolver.resolve(context);
         // Death Spark and Living Death raise the ability itself: in game, before its two parts are rounded down
         double multiplier = AbilityMultiplierResolver.resolve(context);
+        double conjureBonus = FirstNecromancerResolver.resolve(context);
         var hits = context.getAbility().getHits();
 
         for (int i = 0; i < hits.size(); i++) {
             AbilityHitsContext hit = hits.get(i);
 
-            if (bonus.getMinDelta() != 0 || bonus.getMaxDelta() != 0 || multiplier != 1) {
-                hit.setMin((hit.getMin() + bonus.getMinDelta()) * multiplier);
-                hit.setMax((hit.getMax() + bonus.getMaxDelta()) * multiplier);
+            double minDelta = bonus.getMinDelta();
+            double maxDelta = bonus.getMaxDelta();
+            // The robes don't raise the zombie's poison
+            if (hit.getType() != HitType.POISON) {
+                minDelta += hit.getMin() * conjureBonus;
+                maxDelta += hit.getMax() * conjureBonus;
+            }
+            // A surge is its own cast, so it doesn't get the ability's own multipliers
+            double hitMultiplier = hit.getType() == HitType.INSTABILITY ? 1 : multiplier;
+
+            if (minDelta != 0 || maxDelta != 0 || hitMultiplier != 1) {
+                hit.setMin((hit.getMin() + minDelta) * hitMultiplier);
+                hit.setMax((hit.getMax() + maxDelta) * hitMultiplier);
                 hit.setNeedsRangeRecalc(true);
             }
 

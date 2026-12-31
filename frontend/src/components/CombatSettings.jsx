@@ -9,7 +9,12 @@ import TargetPanel from "./TargetPanel";
 import FamiliarPanel from "./FamiliarPanel";
 import PresetSelector from "./PresetSelector";
 import PotionsPanel from "./PotionPanel";
-import { getEnchantedBolts } from "../enchantedBolts";
+import {
+  GEMSTONE_ATTUNEMENTS,
+  getDefaultProcChance,
+  getEnchantedBolts,
+  hasGemstoneSet,
+} from "../enchantedBolts";
 
 const SLOTS = [
   "MAINHAND",
@@ -486,6 +491,16 @@ export default function CombatSettings({
     });
   }
 
+  function updateGemstoneAttunement(attunement) {
+    setBuffs((prev) => {
+      const enabledBuffs = (prev?.enabledBuffs ?? []).filter(
+        (id) => !GEMSTONE_ATTUNEMENTS[id],
+      );
+      if (attunement) enabledBuffs.push(attunement);
+      return { ...prev, enabledBuffs };
+    });
+  }
+
   useEffect(() => {
     if (!isTwoHandedMainhand) return;
     if (!selectedEquipmentBySlot?.OFFHAND) return;
@@ -726,9 +741,34 @@ export default function CombatSettings({
                   step="1"
                   value={buffs?.buffStacks?.BOLTPROCCHANCE ?? ""}
                   onChange={(e) => updateBoltProcChance(e.target.value)}
-                  placeholder={`${bolts.name} proc chance (Defaults to ${bolts.defaultChance}%)`}
+                  placeholder={`${bolts.name} proc chance (Defaults to ${getDefaultProcChance(bolts, selectedEquipmentBySlot, buffs)}%)`}
                   aria-label={`${bolts.name} proc chance in percent`}
                 />
+              </div>
+            ) : null}
+
+            {hasGemstoneSet(selectedEquipmentBySlot) ? (
+              <div className="slot-block">
+                <select
+                  id="gemstone-attunement"
+                  className="slot-input"
+                  value={
+                    Object.keys(GEMSTONE_ATTUNEMENTS).find((id) =>
+                      buffs?.enabledBuffs?.includes(id),
+                    ) ?? ""
+                  }
+                  onChange={(e) => updateGemstoneAttunement(e.target.value)}
+                  aria-label="Gemstone armour attunement"
+                >
+                  <option value="">
+                    Gemstone armour: not attuned or hydrix
+                  </option>
+                  {Object.entries(GEMSTONE_ATTUNEMENTS).map(([id, name]) => (
+                    <option key={id} value={id}>
+                      Gemstone armour: {name}
+                    </option>
+                  ))}
+                </select>
               </div>
             ) : null}
 

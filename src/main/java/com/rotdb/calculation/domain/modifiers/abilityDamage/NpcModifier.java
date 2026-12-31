@@ -33,6 +33,7 @@ public class NpcModifier implements Modifier {
                     TargetStatusMultiplierResolver.resolveHavensilver(context),
                     TargetStatusMultiplierResolver.resolveNopeNopeNope(context),
                     TargetStatusMultiplierResolver.resolveGhostHunter(context),
+                    TargetStatusMultiplierResolver.resolveDemonSlayerEquipment(context, hit),
                     ScrimshawMultiplierResolver.resolve(context)
             };
             for (double boost : boosts) hit.calculateDamages(boost);

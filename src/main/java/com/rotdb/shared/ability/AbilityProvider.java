@@ -69,7 +69,9 @@ public final class AbilityProvider {
             case TSUNAMI -> MagicAbilityFactory.tsunami();
 
             // Ranged Abilities
-            case RANGEDAUTO -> RangedAbilityFactory.ranged();
+            case RANGEDAUTO -> equipment.getMainhand().getEffect().contains(Effect.DARKFANG)
+                    ? RangedAbilityFactory.rangedWithDarkfang()
+                    : RangedAbilityFactory.ranged();
             case SNAPSHOT -> RangedAbilityFactory.snapShot();
             case SNIPE -> RangedAbilityFactory.snipe();
             case PIERCINGSHOT -> RangedAbilityFactory.piercingShot();

@@ -22,6 +22,17 @@ public class PostHauntedMultiplierResolver {
         return 1;
     }
 
+    /** Standing in one of Telos's streams: the red one gives 30% more damage and the black one 30% less. */
+    public static double resolveTelosStreams(CalculationContext context) {
+        BuffContext buff = context.getBuffs();
+        return (buff.has(BuffId.TELOSREDSTREAM) ? 1.3 : 1) * (buff.has(BuffId.TELOSBLACKSTREAM) ? 0.7 : 1);
+    }
+
+    /** Telos takes 20% less damage while he stands in the black stream. The red one doesn't change what he takes. */
+    public static double resolveTelosInBlackStream(CalculationContext context) {
+        return context.getBuffs().has(BuffId.TELOSINBLACKSTREAM) ? 0.8 : 1;
+    }
+
     public static double resolveSlayerLodge(CalculationContext context) {
         BuffContext buff = context.getBuffs();
         if (buff.has(BuffId.SLAYERLODGE) && buff.stacks(BuffId.SLAYERLODGE) > 0) {

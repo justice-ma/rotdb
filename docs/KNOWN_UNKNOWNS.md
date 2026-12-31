@@ -244,26 +244,49 @@ Would resolve with:
 Status:
 - unresolved
 
-### Bolt proc chance: boosts and armour set effects to add
+### Sirenic and Gemstone armour: which effect triggers, and what else can trigger them
 
 Why it matters:
-- The default proc chance ignores everything that raises it, so users have to work out their own and enter it. Sirenic's and
-  Gemstone's extra procs aren't counted at all. Set aside on 2026-12-30 until the existing calculator steps are cleaned up.
+- With three pieces, the calculator picks dragonstone, onyx or hydrix equally often. Hydrix adds no damage, so completing
+  the set lowers the average damage compared with two pieces, which always trigger dragonstone.
+- The Ranged cape perk and the Nightblood ring don't raise Gemstone's chance in the calculator. If they do, it is too low.
+- Lightning Surges and Perfect Equilibrium's own hit can trigger Gemstone in the calculator.
 
-Evidence checked, on the RuneScape Wiki (read 2026-12-30):
-- Its table of trigger chances fits (base + 2 for the elite Seers' Village achievements) x (1 + 0.2 for the Ranged cape perk
-  + 0.5 for the Nightblood ring). With all three, 5% becomes 11.9% and 10% becomes 20.4%.
-- Sirenic, with a crossbow: 6% for the dragonstone effect with 2 pieces, or 12% for elite Sirenic. With 3 pieces, the proc is
-  dragonstone, onyx or hydrix. It only rolls when the bolt itself doesn't proc, and gets the same three boosts.
-- Gemstone, any style: dragonstone, onyx and hydrix effects at 40%, 70% or 100% of their normal chance with 3, 4 or 5 pieces.
-  It is off while a crossbow with enchanted bolts is equipped.
+Evidence checked, on the RuneScape Wiki (read 2026-12-31):
+- Sirenic with three pieces triggers dragonstone, onyx or hydrix. It doesn't say how it picks.
+- Its table for Sirenic includes the cape and the ring. Its table for Gemstone only includes the elite Seers' Village
+  achievements.
+- It doesn't say whether Lightning Surges or Perfect Equilibrium can trigger either set. The project owner chose on 2026-12-31
+  to assume for now that Perfect Equilibrium can.
 
 Conflicting evidence:
-- The wiki's ruby bolt calculator multiplies by 1.12 for the Ranged cape instead of 1.2.
+- none
 
 Would resolve with:
-- Whether Sirenic's 3-piece proc picks evenly between the three bolts, from the wiki or in game.
-- Whether the boosts raise elite Sirenic's 12% in the same way. The wiki's table only covers normal Sirenic.
+- In game, three Sirenic pieces, a crossbow and bolts that aren't enchanted: count how often each effect triggers.
+- In game, five Gemstone pieces attuned to dragonstone: the share of hits with dragonfire, with and without the ring.
+
+Status:
+- unresolved
+
+### Splintering arrows, demon slayer equipment and the Telos streams: how they mix with other boosts
+
+Why it matters:
+- Splintering arrows: the calculator only lets Vulnerability or Curse raise the burst, and never lets it critically strike.
+  The four smaller hits after the burst depend on the rotation and aren't counted.
+- Demon slayer equipment counts for Split Soul's own hit in the calculator, like slayer perks. The Telos streams don't, like
+  Salamancy.
+
+Evidence checked, on the RuneScape Wiki (read 2026-12-31):
+- It gives the size of each effect, but doesn't say what boosts the burst or how the other two mix with Split Soul.
+- In game on 2026-12-31, by the project owner: the size of the streams' effect on Massacre, with the player or Telos in them,
+  but not with Split Soul (`massacreInTelosStreams`). The two can't stand in the same stream at once.
+
+Conflicting evidence:
+- none
+
+Would resolve with:
+- In game: the burst after a known number of stacks, with and without Vulnerability, and Split Soul next to a boosted hit.
 
 Status:
 - unresolved

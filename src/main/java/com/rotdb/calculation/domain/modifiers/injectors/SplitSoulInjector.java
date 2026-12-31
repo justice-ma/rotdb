@@ -90,6 +90,7 @@ public class SplitSoulInjector implements Modifier {
             // Like for other hits, Haunted's bonus comes from the damage before the boosts and is added after them
             HauntedBonus hauntedBonus = HauntedBonusResolver.resolve(context, proc);
             for (double boost : targetBoosts) proc.calculateDamages(boost);
+            proc.calculateDamages(TargetStatusMultiplierResolver.resolveDemonSlayerEquipment(context, proc));
             NpcModifier.applyHauntedBonus(proc, hauntedBonus);
 
             hits.add(i + 1, proc);

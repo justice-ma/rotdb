@@ -1,5 +1,6 @@
 package com.rotdb.calculation.domain.resolvers.hitChance.additive;
 
+import com.rotdb.calculation.domain.resolvers.abilityDamage.styleSpecific.ArrowResolver;
 import com.rotdb.calculation.domain.model.context.CalculationContext;
 import com.rotdb.shared.combat.domain.model.context.TargetContext;
 import com.rotdb.shared.combat.domain.model.enums.Effect;
@@ -15,6 +16,7 @@ public class AmmoAddResolver {
                 (equipment.hasArrows(Effect.JASDEMONBANE) && target.has(TargetTags.DEMON))) {
             add += 20;
         }
+        if (ArrowResolver.hasBaneAmmo(context)) add += 30;
         return add;
     }
 }

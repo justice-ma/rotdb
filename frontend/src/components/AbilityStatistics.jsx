@@ -68,6 +68,7 @@ function isProcHit(hitType) {
     hitType === "SPLITSOUL" ||
     hitType === "INSTABILITY" ||
     hitType === "DRAGONFIRE" ||
+    hitType === "SPLINTERING" ||
     hitType == "INFERNO_OF_ZAMORAK"
   );
 }
@@ -97,6 +98,7 @@ function buildStackedGroups(hits, hitsWithoutBoltProcs, metric, critMode) {
         bolg: 0,
         splitSoul: 0,
         instability: 0,
+        splintering: 0,
         infernoOfZamorak: 0,
         sourceHits: [hit],
       });
@@ -113,6 +115,7 @@ function buildStackedGroups(hits, hitsWithoutBoltProcs, metric, critMode) {
         bolg: type === "PERFECTEQUILIBRIUM" ? value : 0,
         splitSoul: type === "SPLITSOUL" ? value : 0,
         instability: type === "INSTABILITY" ? value : 0,
+        splintering: type === "SPLINTERING" ? value : 0,
         infernoOfZamorak: type === "INFERNO_OF_ZAMORAK" ? value : 0,
         sourceHits: [hit],
       });
@@ -125,6 +128,8 @@ function buildStackedGroups(hits, hitsWithoutBoltProcs, metric, critMode) {
       currentGroup.splitSoul += value;
     } else if (type === "INSTABILITY") {
       currentGroup.instability += value;
+    } else if (type === "SPLINTERING") {
+      currentGroup.splintering += value;
     } else if (type === "DRAGONFIRE") {
       currentGroup.bolt += value;
     } else if (type === "INFERNO_OF_ZAMORAK") {
@@ -219,6 +224,16 @@ export default function AbilityStatistics({
         borderWidth: 1,
         backgroundColor: "rgba(244, 114, 182, 0.35)",
         borderColor: "rgba(244, 114, 182, 0.95)",
+        borderRadius: 4,
+        maxBarThickness: 28,
+        stack: "damage",
+      },
+      {
+        label: "Splintering Arrows",
+        data: groupedHits.map((group) => group.splintering),
+        borderWidth: 1,
+        backgroundColor: "rgba(251, 146, 60, 0.35)",
+        borderColor: "rgba(251, 146, 60, 0.95)",
         borderRadius: 4,
         maxBarThickness: 28,
         stack: "damage",

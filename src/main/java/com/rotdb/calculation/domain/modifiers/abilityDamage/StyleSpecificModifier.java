@@ -4,11 +4,11 @@ import com.rotdb.shared.combat.domain.model.context.AbilityHitsContext;
 import com.rotdb.calculation.domain.model.context.CalculationContext;
 import com.rotdb.calculation.domain.resolvers.Debug;
 import com.rotdb.calculation.domain.modifiers.Modifier;
+import com.rotdb.calculation.domain.resolvers.abilityDamage.styleSpecific.ArrowResolver;
 import com.rotdb.calculation.domain.resolvers.abilityDamage.styleSpecific.BoltResolver;
 import com.rotdb.calculation.domain.resolvers.abilityDamage.styleSpecific.FlatAdd;
 import com.rotdb.calculation.domain.resolvers.abilityDamage.styleSpecific.PernixQuiverResolver;
 import com.rotdb.calculation.domain.resolvers.abilityDamage.styleSpecific.StyleSpecificAggregator;
-import com.rotdb.shared.combat.domain.model.enums.AbilityTier;
 import com.rotdb.shared.combat.domain.model.enums.HitType;
 
 
@@ -24,7 +24,13 @@ public class StyleSpecificModifier implements Modifier {
 
         for (int i = 0; i < hits; i++) {
             AbilityHitsContext hit = context.getAbility().getHits().get(i);
-            if (!hit.isDot() && hit.getTier() != AbilityTier.CONJURE) {
+            if (hit.getType() == HitType.PERFECTEQUILIBRIUM) {
+                // It can trigger Gemstone armour itself, as assumed in docs/KNOWN_UNKNOWNS.md
+                hit.boostBeforeRoll(ArrowResolver.resolve(context) * BoltResolver.resolveOwnRoll(context));
+                hit.setDragonfireDamages((int) (hit.getCurrentMin() * dragonfire), (int) (hit.getCurrentMax() * dragonfire));
+                hit.setCurrentMax((int) (hit.getCurrentMax() * quiver));
+                hit.setCurrentDamage((hit.getCurrentMin() + hit.getCurrentMax()) / 2);
+            } else if (hit.triggersOnHitEffects()) {
                 hit.boostBeforeRoll(mod);
                 hit.setCurrentMin(hit.getCurrentMin() + boltAdd.min());
                 hit.setCurrentMax(hit.getCurrentMax() + boltAdd.max());

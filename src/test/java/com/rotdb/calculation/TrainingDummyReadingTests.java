@@ -21,6 +21,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -200,6 +201,21 @@ class TrainingDummyReadingTests {
         List<HitResult> hits = calculate(AbilityId.OVERPOWER, state);
 
         assertEquals(List.of(hit), hits.stream().map(HitResult::getHitMaxCrit).toList());
+    }
+
+    /**
+     * Read in game on 2026-12-31: Malachi's tooth and claw with Shard of Genesis, Ruby bakriminel bolts (e), Nightblood
+     * ring, Precise 6, Eruptive 2, no other gear, potions or prayers. The dummy started at full life. The proc was on the
+     * fourth hit, so ruby reads the target's life when the ability is cast. Precise also counts ruby's damage: that would
+     * push the minimum past the maximum of 10,493, so the game stops it one below.
+     */
+    @Test
+    void preciseCountsRubysDamage() {
+        List<HitResult> ordinary = calculate(AbilityId.DEADSHOT, malachiAndRubyState(0));
+        List<HitResult> triggered = calculate(AbilityId.DEADSHOT, malachiAndRubyState(100));
+
+        assertEquals(2322, ordinary.getFirst().getHitMinNonCrit());
+        assertEquals(10_492, triggered.get(3).getHitMinNonCrit());
     }
 
     /**
@@ -668,6 +684,23 @@ class TrainingDummyReadingTests {
         return state;
     }
 
+    /**
+     * Read on a developer world on 2026-12-31, on Telos instead of a dummy: level 120, a Masterwork 2h sword and Reaper Crew,
+     * no other gear, perks, potions or prayers, 74% hit chance. These are the hits after Massacre's first one, which always
+     * deal the same. Telos standing in the red stream didn't change them.
+     */
+    @ParameterizedTest(name = "{0}: {1}")
+    @CsvSource({", 1423", "TELOSREDSTREAM, 1849", "TELOSBLACKSTREAM, 996", "TELOSINBLACKSTREAM, 1138"})
+    void massacreInTelosStreams(BuffId stream, int hit) {
+        CalculationContext state = telosState();
+        if (stream != null) state.getBuffs().getBuffSet().add(stream);
+
+        List<HitResult> hits = calculate(AbilityId.MASSACRE, state);
+
+        assertEquals(Collections.nCopies(6, hit), hits.stream().skip(1).map(HitResult::getHitMinNonCrit).toList());
+        assertEquals(Collections.nCopies(6, hit), hits.stream().skip(1).map(HitResult::getHitMaxNonCrit).toList());
+    }
+
     private static CalculationContext lastGuardianState() {
         CalculationContext state = BaseCombatState.baseState();
         EquipmentSlot bow = state.getEquipment().getMainhand();
@@ -700,6 +733,42 @@ class TrainingDummyReadingTests {
         mace.setSlot(Slots.MAINHAND);
         mace.setDamageTier(90);
         state.getBuffs().getBuffSet().add(BuffId.BERSERK);
+        return state;
+    }
+
+    private static CalculationContext telosState() {
+        CalculationContext state = BaseCombatState.baseState();
+        EquipmentSlot sword = state.getEquipment().getMainhand();
+        sword.setClazz(CombatStyles.MELEE);
+        sword.setSlot(Slots.TWOHANDED);
+        sword.setDamageTier(100);
+        sword.setAccuracyTier(100);
+        state.getBuffs().getBuffSet().add(BuffId.REAPERSCREW);
+        state.getTarget().setDefence(80);
+        state.getTarget().setArmour(1924);
+        state.getTarget().setAffinity(40);
+        return state;
+    }
+
+    private static CalculationContext malachiAndRubyState(int triggerChance) {
+        CalculationContext state = BaseCombatState.baseState();
+        EquipmentSlot tooth = state.getEquipment().getMainhand();
+        tooth.setClazz(CombatStyles.RANGED);
+        tooth.setStyle(WeaponStyle.BOLT);
+        tooth.setSlot(Slots.MAINHAND);
+        tooth.setDamageTier(95);
+        tooth.getEffect().add(Effect.SHARDABLE);
+        EquipmentSlot claw = state.getEquipment().getOffhand();
+        claw.setId(1L);
+        claw.setClazz(CombatStyles.RANGED);
+        claw.setDamageTier(95);
+        claw.getEffect().add(Effect.SHARDABLE);
+        state.getEquipment().getRing().setRanged(37.5);
+        state.getEquipment().getAmmo().setDamageTier(100);
+        state.getEquipment().getAmmo().getEffect().add(Effect.RUBYE);
+        state.getPerks().getPerk().put(Perks.PRECISE, 6);
+        state.getPerks().getPerk().put(Perks.ERUPTIVE, 2);
+        state.getBuffs().getBuffStacks().put(BuffId.BOLTPROCCHANCE, triggerChance);
         return state;
     }
 

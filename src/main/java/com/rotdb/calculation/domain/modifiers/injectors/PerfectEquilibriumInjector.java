@@ -125,6 +125,7 @@ public class PerfectEquilibriumInjector implements Modifier {
                 proc.setNonCritDamage(procAvg);
 
                 proc.setBolgDamages(procAvg, procMax, procMin);
+                proc.setDragonfireDamages(worldMin[2], worldMax[3]);
 
                 proc.setRangeCalculated(true);
                 proc.setNeedsRangeRecalc(false);
@@ -168,7 +169,7 @@ public class PerfectEquilibriumInjector implements Modifier {
             // After pre-crit pipeline, these should be populated
             int min = tmpHit.getCurrentMin();
             int max = tmpHit.getCurrentMax();
-            return new int[] { min, max };
+            return new int[] { min, max, tmpHit.getDragonfireMin(), tmpHit.getDragonfireMax() };
 
         } finally {
             context.setAbility(originalAbility);

@@ -17,7 +17,7 @@ import {
   fetchEffectiveStats,
 } from "../api/api";
 
-import { getEnchantedBolts, withoutBoltProcs } from "../enchantedBolts";
+import { getBoltEffectName, withoutBoltProcs } from "../enchantedBolts";
 
 import "../style/abilityPage.css";
 
@@ -656,7 +656,11 @@ export default function AbilityCalculation({ clientId, sessionId }) {
 
   const needsMainhand = !equipmentIds.MAINHAND;
 
-  const bolts = getEnchantedBolts(mainhand, selectedEquipmentBySlot.AMMO);
+  const boltEffectName = getBoltEffectName(
+    mainhand,
+    selectedEquipmentBySlot,
+    buffs,
+  );
 
   useEffect(() => {
     if (!selectedAbility) return;
@@ -965,7 +969,7 @@ export default function AbilityCalculation({ clientId, sessionId }) {
         };
         const [res, noProcs] = await Promise.all([
           fetchDetailedAbilityCalculation(detailedPayload, clientId, sessionId),
-          bolts
+          boltEffectName
             ? fetchDetailedAbilityCalculation(withoutBoltProcs(detailedPayload))
             : null,
         ]);
@@ -973,7 +977,7 @@ export default function AbilityCalculation({ clientId, sessionId }) {
 
         setDetailedResults({
           ...res,
-          boltName: bolts?.name,
+          boltName: boltEffectName,
           hitsWithoutBoltProcs: noProcs?.hit,
         });
         setError("");
@@ -985,7 +989,7 @@ export default function AbilityCalculation({ clientId, sessionId }) {
     return () => {
       ignore = true;
     };
-  }, [base, selectedAbility, bolts, clientId, sessionId]);
+  }, [base, selectedAbility, boltEffectName, clientId, sessionId]);
 
   return (
     <div className="ability-page">

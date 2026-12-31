@@ -1,6 +1,7 @@
 package com.rotdb.calculation.domain.resolvers.abilityDamage.npc;
 
 import com.rotdb.calculation.domain.model.context.CalculationContext;
+import com.rotdb.shared.combat.domain.model.context.AbilityHitsContext;
 import com.rotdb.shared.combat.domain.model.enums.AbilityTier;
 import com.rotdb.shared.combat.domain.model.enums.BuffId;
 import com.rotdb.shared.combat.domain.model.enums.Effect;
@@ -34,6 +35,17 @@ public class TargetStatusMultiplierResolver {
             return 1.01 + (Math.min(2, buff.stacks(BuffId.NOPENOPENOPE)) / 100.0);
         }
         return 1;
+    }
+
+    /** 4% for each piece, crossbows included, but not on damage over time. */
+    public static double resolveDemonSlayerEquipment(CalculationContext context, AbilityHitsContext hit) {
+        if (hit.isDot() || !context.getTarget().has(TargetTags.DEMONSLAYEREQUIPMENT)) return 1;
+
+        EquipmentModel equipment = context.getEquipment();
+        int pieces = equipment.countSetPieces(Effect.DEMONSLAYEREQUIPMENT, context.getBuffs(), equipment.getHead(),
+                equipment.getBody(), equipment.getLegs(), equipment.getGloves(), equipment.getBoots(),
+                equipment.getMainhand(), equipment.getOffhand());
+        return 1 + 0.04 * pieces;
     }
 
     public static double resolveGhostHunter(CalculationContext context) {

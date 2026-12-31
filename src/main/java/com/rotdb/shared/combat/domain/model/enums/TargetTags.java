@@ -17,5 +17,10 @@ public enum TargetTags {
     INQUISITOR,
     TERRASAUR,
     JADINKO,
-    SANGUINE
+    SANGUINE,
+    VAMPYRE,
+    BASILISK,
+    WALLASALKI,
+    /** Demons that demon slayer equipment works on. Some demons are excluded. */
+    DEMONSLAYEREQUIPMENT
 }
