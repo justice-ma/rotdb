@@ -78,6 +78,16 @@ public enum Effect {
     DRAGONSTONEE,
     ONYXE,
     RUBYE,
+    SAPPHIREE,
+    EMERALDE,
+    TOPAZE,
+    JADEE,
+    HYDRIXE,
+    SIRENIC,
+    ELITESIRENIC,
+    GEMSTONE,
+    RANGEDCAPE,
+    NIGHTBLOODRING,
     PERNIXQUIVER,
     OMNIGUARD,
     MASTERWORKSPEAROFANNIHILATION,
@@ -97,5 +107,12 @@ public enum Effect {
     NECROMANCY_SHIELD,
     TOME_OF_THE_ICYENE,
     HAVENSILVER,
-    MALACHI
+    MALACHI,
+    DARKFANG,
+    SPLINTERING,
+    BASILISKBANE,
+    WALLASALKIBANE,
+    DEMONSLAYEREQUIPMENT,
+    /** Counts as a second piece of the First Necromancer's robes. */
+    VISAGEOFTHEFIRSTNECROMANCER
 }

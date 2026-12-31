@@ -27,12 +27,14 @@ public class MeleeAdditiveResolver {
             }
 
             if (gloves.getEffect().contains(Effect.GLOVESOFPASSAGE) && buff.has(BuffId.SMASH)) {
+                // The enchantment only improves the enhanced gloves
+                boolean agony = buff.has(BuffId.ENCHANTMENTOFAGONY) && gloves.getEffect().contains(Effect.ENHANCED);
                 if (context.getAbility().isChannel()) {
                     if (hitIndex == 0) {
-                        mod += buff.has(BuffId.ENCHANTMENTOFAGONY) ? 0.16 : 0.1;
+                        mod += agony ? 0.16 : 0.1;
                     }
                 } else {
-                    mod += buff.has(BuffId.ENCHANTMENTOFAGONY) ? 0.16 : 0.1;
+                    mod += agony ? 0.16 : 0.1;
                 }
             }
             if (buff.has(BuffId.GRAVITATE) && buff.stacks(BuffId.GRAVITATE) > 0) {

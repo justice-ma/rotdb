@@ -25,6 +25,21 @@ public class RangedAbilityFactory {
                 RANGEDAUTO);
     }
 
+    /** The Dark bow and the Gloomfire bow split the basic attack into two hits. */
+    public static AbilityContext rangedWithDarkfang() {
+        return new AbilityContext(2,
+                List.of(new AbilityHitsContext(0.45, 0.55, false, BASIC, 2),
+                        new AbilityHitsContext(0.45, 0.55, false, BASIC, 2)),
+                "Ranged",
+                9,
+                0,
+                false,
+                BOTH,
+                SINGLE_TARGET,
+                CombatStyles.RANGED,
+                RANGEDAUTO);
+    }
+
     public static AbilityContext snapShot() {
         return new AbilityContext(2,
                 List.of(new AbilityHitsContext(1.35, 1.55, false, ENHANCED, 2),

@@ -6,6 +6,7 @@ import com.rotdb.calculation.domain.model.context.CalculationContext;
 import com.rotdb.shared.combat.domain.model.enums.*;
 import com.rotdb.calculation.domain.modifiers.Modifier;
 import com.rotdb.calculation.domain.resolvers.abilityDamage.criticalStrike.CritDamageRangeResolver;
+import com.rotdb.calculation.domain.resolvers.abilityDamage.criticalStrike.GlobalCritResolver;
 
 import java.util.List;
 
@@ -26,7 +27,9 @@ public class InstabilityInjector implements Modifier {
                 continue;
             }
 
-            double procCritChance = context.getEffectiveStatsResult().getGlobalCritChance();
+            // A surge is its own cast, so it only gets the player's global crit chance.
+            double procCritChance = context.getEffectiveStatsResult().getGlobalCritChance()
+                    - GlobalCritResolver.concentratedBlastChance(context.getBuffs(), context.getEquipment().getMainhand());
             double procCritDamage = context.getEffectiveStatsResult().getGlobalCritDamage();
             double expectedInstabilityProcs = parent.getExpectedOccurences() * (parent.isForcedCrit() ? 1 : parent.getCritChanceModifier());
 
@@ -47,7 +50,6 @@ public class InstabilityInjector implements Modifier {
             proc.setMinCritDamage(CritDamageRangeResolver.resolve(context, proc).getMinMod());
             proc.setMaxCritDamage(CritDamageRangeResolver.resolve(context, proc).getMaxMod());
             proc.setAverageCritDamage((proc.getMinCritDamage() + proc.getMaxCritDamage()) / 2);
-            proc.setForcedCrit(parent.isForcedCrit());
             proc.setExpectedOccurences(expectedInstabilityProcs);
             hits.add(i + 1, proc);
             baseCount++;

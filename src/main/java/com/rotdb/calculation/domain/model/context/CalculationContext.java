@@ -5,6 +5,7 @@ import com.rotdb.calculation.domain.model.EffectiveStatsResult;
 import com.rotdb.shared.combat.domain.model.context.AbilityContext;
 import com.rotdb.shared.combat.domain.model.context.AbilityHitsContext;
 import com.rotdb.shared.combat.domain.model.context.TargetContext;
+import com.rotdb.shared.combat.domain.model.enums.Effect;
 import com.rotdb.shared.combat.domain.model.enums.HitCapMode;
 import com.rotdb.shared.combat.domain.model.enums.Prayer;
 import com.rotdb.shared.combat.domain.model.equipment.EquipmentModel;
@@ -17,6 +18,7 @@ import com.rotdb.shared.combat.domain.model.player.SkillsContext;
 import com.rotdb.shared.combat.domain.model.player.SpellContext;
 
 import java.util.EnumSet;
+import java.util.Map;
 
 public class CalculationContext {
     private DamageContext damage = new DamageContext();
@@ -37,11 +39,21 @@ public class CalculationContext {
     private double hitChance;
     private HitCapMode hitCapMode;
     private boolean targetFacingAway = true;
+    /** The bolt effect that has triggered, or empty for none. Null until then, when every effect counts for its chance. */
+    private Map<Effect, Double> boltProcs;
     private EffectiveStatsResult effectiveStatsResult;
     private DerivedStatsResult derivedStatsResult;
 
     public boolean debug = false;
     public boolean finalPrint = false;
+
+    public Map<Effect, Double> getBoltProcs() {
+        return boltProcs;
+    }
+
+    public void setBoltProcs(Map<Effect, Double> boltProcs) {
+        this.boltProcs = boltProcs;
+    }
 
     public EquipmentSlot getEquipmentSlot() {
         return equipmentSlot;

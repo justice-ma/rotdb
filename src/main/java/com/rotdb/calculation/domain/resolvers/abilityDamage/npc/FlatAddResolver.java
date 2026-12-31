@@ -22,8 +22,10 @@ public class FlatAddResolver {
         if (style == MAGIC) {
             int corr = buff.has(BuffId.ESSENCECORRUPTIONSTACKS) ? buff.stacks(BuffId.ESSENCECORRUPTIONSTACKS) : 0;
             int magic = skills.getBoostedMagic();
-            if (offhand.getEffect().contains(Effect.SONGOFDESTRUCTION) && mainhand.getEffect().contains(Effect.SONGOFDESTRUCTION)
-                && buff.has(BuffId.ESSENCECORRUPTIONSTACKS)) {
+            // Either weapon is enough: this is the set's bonus for one item
+            boolean songOfDestruction = mainhand.getEffect().contains(Effect.SONGOFDESTRUCTION)
+                    || offhand.getEffect().contains(Effect.SONGOFDESTRUCTION);
+            if (songOfDestruction && corr >= 10) {
                 add += corr * 3 + magic;
             }
         }

@@ -22,10 +22,12 @@ public class PerHitCritAdjustResolver {
         double criticalStrikeChance = 0;
         double criticalStrikeDamage = 0;
 
+        double runicCharge = buff.has(BuffId.RUNICCHARGE) ? 0.1 : 0;
+
         if (ability.getId() == CONCENTRATEDBLAST && hit.getType() == HitType.BASE) {
-            criticalStrikeChance += 0.05 * hitIndex;
+            criticalStrikeChance += (0.05 + runicCharge) * hitIndex;
         } else if (ability.getId() == GREATERCONCENTRATEDBLAST && hit.getType() == HitType.BASE) {
-            criticalStrikeChance += 0.07 * hitIndex;
+            criticalStrikeChance += (0.07 + runicCharge) * hitIndex;
         } else if (ability.getId() == THEFINALFLURRY) {
             if (hitIndex < 2) {
                 criticalStrikeChance += 0.25;

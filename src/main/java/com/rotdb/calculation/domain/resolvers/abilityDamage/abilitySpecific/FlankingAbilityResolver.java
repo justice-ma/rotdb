@@ -8,6 +8,8 @@ import com.rotdb.shared.combat.domain.model.equipment.PerkContext;
 
 public class FlankingAbilityResolver {
     public static double resolve(CalculationContext context) {
+        if (!context.isTargetFacingAway()) return 1;
+
         PerkContext perk = context.getPerks();
         AbilityContext ability = context.getAbility();
         if ((ability.getId() == AbilityId.IMPACT || ability.getId() == AbilityId.BINDINGSHOT ||

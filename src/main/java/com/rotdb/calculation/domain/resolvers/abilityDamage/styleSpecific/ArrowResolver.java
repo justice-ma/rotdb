@@ -5,25 +5,37 @@ import com.rotdb.shared.combat.domain.model.context.TargetContext;
 import com.rotdb.shared.combat.domain.model.enums.CombatStyles;
 import com.rotdb.shared.combat.domain.model.enums.Effect;
 import com.rotdb.shared.combat.domain.model.enums.TargetTags;
-import com.rotdb.shared.combat.domain.model.equipment.EquipmentSlot;
+import com.rotdb.shared.combat.domain.model.equipment.EquipmentModel;
 
 public class ArrowResolver {
     public static double resolve(CalculationContext context) {
-        EquipmentSlot ammo = context.getEquipment().getAmmo();
+        EquipmentModel equipment = context.getEquipment();
         TargetContext target = context.getTarget();
 
         double mod = 1;
-        if (context.getEquipment().getCombatStyle() == CombatStyles.RANGED) {
-            if (ammo.getEffect().contains(Effect.JASDRAGONBANE) & target.has(TargetTags.DRAGON) ||
-                    ammo.getEffect().contains(Effect.JASDEMONBANE) && target.has(TargetTags.DEMON)) {
+        if (equipment.getCombatStyle() == CombatStyles.RANGED) {
+            if (hasBaneAmmo(context)) mod *= 1.4;
+
+            if (equipment.hasArrows(Effect.JASDRAGONBANE) && target.has(TargetTags.DRAGON) ||
+                    equipment.hasArrows(Effect.JASDEMONBANE) && target.has(TargetTags.DEMON)) {
                 mod *= 1.3;
             }
 
-            if (ammo.getEffect().contains(Effect.FULARROWS)) {
+            if (equipment.hasArrows(Effect.FULARROWS)) {
                 mod *= 1.15;
             }
         }
 
         return mod;
+    }
+
+    /** Tier 80 bane arrows or bolts, against the creatures they are made for. */
+    public static boolean hasBaneAmmo(CalculationContext context) {
+        EquipmentModel equipment = context.getEquipment();
+        TargetContext target = context.getTarget();
+        return equipment.hasAmmo(Effect.ABYSSALBANE) && target.has(TargetTags.ABYSSALDEMON)
+                || equipment.hasAmmo(Effect.DRAGONBANE) && target.has(TargetTags.DRAGON)
+                || equipment.hasAmmo(Effect.BASILISKBANE) && target.has(TargetTags.BASILISK)
+                || equipment.hasAmmo(Effect.WALLASALKIBANE) && target.has(TargetTags.WALLASALKI);
     }
 }

@@ -12,9 +12,25 @@ public class TargetContext {
     private CombatStyles weakness;
     private WeaponStyle weaponWeakness;
     private EnumSet<TargetTags> tags;
+    private boolean allBonusesApply;
 
     public boolean has(TargetTags tag) {
         return tags.contains(tag);
+    }
+
+    /** Whether the hexhunter bow, Inquisitor staff or Terrasaur maul gets its bonus against this target. */
+    public boolean isWeakToHexWeapon(CombatStyles weaponStyle) {
+        return weaponStyle == CombatStyles.RANGED && has(TargetTags.HEXHUNTER) ||
+                weaponStyle == CombatStyles.MAGIC && has(TargetTags.INQUISITOR) ||
+                weaponStyle == CombatStyles.MELEE && has(TargetTags.TERRASAUR);
+    }
+
+    public boolean isWeakToMagic() {
+        return weakness == CombatStyles.MAGIC || allBonusesApply;
+    }
+
+    public boolean isImmuneToDragonfire() {
+        return has(TargetTags.DRAGON) && !allBonusesApply;
     }
 
     public void normalizeHp() {
@@ -107,6 +123,14 @@ public class TargetContext {
 
     public void setWeaponWeakness(WeaponStyle weaponWeakness) {
         this.weaponWeakness = weaponWeakness;
+    }
+
+    /**
+     * True for the default target and the "Training dummy". They have the tags of every kind of monster so that all
+     * bonuses apply, but shouldn't get those monsters' immunities.
+     */
+    public void setAllBonusesApply(boolean allBonusesApply) {
+        this.allBonusesApply = allBonusesApply;
     }
 
     public EnumSet<TargetTags> getTags() {

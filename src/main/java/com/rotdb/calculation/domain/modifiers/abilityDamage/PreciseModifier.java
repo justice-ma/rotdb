@@ -2,7 +2,7 @@ package com.rotdb.calculation.domain.modifiers.abilityDamage;
 
 import com.rotdb.shared.combat.domain.model.context.AbilityHitsContext;
 import com.rotdb.calculation.domain.model.context.CalculationContext;
-import com.rotdb.shared.combat.domain.model.enums.HitType;
+import com.rotdb.shared.combat.domain.model.enums.AbilityTier;
 import com.rotdb.shared.combat.domain.model.enums.Perks;
 import com.rotdb.shared.combat.domain.model.equipment.PerkContext;
 import com.rotdb.calculation.domain.resolvers.Debug;
@@ -17,10 +17,12 @@ public class PreciseModifier implements Modifier {
 
         for (int i = 0; i < hits; i++) {
             AbilityHitsContext hit = context.getAbility().getHits().get(i);
-            if (!hit.isDot()) {
+            if (!hit.isDot() && hit.getTier() != AbilityTier.CONJURE) {
                 if (perk.has(Perks.PRECISE)) {
                     double preciseMod = (perk.rank(Perks.PRECISE) * 0.015);
-                    hit.setCurrentMin((int) (hit.getCurrentMin() + hit.getCurrentMax() * preciseMod));
+                    int min = (int) (hit.getCurrentMin() + hit.getCurrentMax() * preciseMod);
+                    // In game, a minimum that would pass the maximum becomes one below it
+                    hit.setCurrentMin(min > hit.getCurrentMax() ? hit.getCurrentMax() - 1 : min);
                 }
             }
             Debug.stageRow(context, i, hit);
