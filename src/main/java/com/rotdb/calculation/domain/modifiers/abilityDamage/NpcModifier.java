@@ -8,6 +8,10 @@ import com.rotdb.shared.combat.domain.model.context.AbilityHitsContext;
 
 import java.util.List;
 
+/**
+ * Applies the boosts that depend on the target, in the order of the RuneScape Wiki's Ability damage page. The game rounds
+ * down after each one: in game, a hit of 1666 with Vulnerability and the scrimshaw of cruelty became 1923, not 1924.
+ */
 public class NpcModifier implements Modifier {
     public void apply(CalculationContext context) {
 
@@ -15,29 +19,31 @@ public class NpcModifier implements Modifier {
         Debug.stageHeader(context, "On NPC Modifier");
 
         for (int i = 0; i < hits; i++) {
-            double mod = 1;
             AbilityHitsContext hit = context.getAbility().getHits().get(i);
 
             HauntedBonus hauntedBonus = HauntedBonusResolver.resolve(context, hit);
-            mod *= BuffMultiplierResolver.resolve(context, hit);
-            mod *= PerkMultiplierResolver.resolve(context);
-            mod *= ScrimshawMultiplierResolver.resolve(context);
-            mod *= TargetStatusMultiplierResolver.resolve(context);
-            mod *= SigilMultiplierResolver.resolve(context);
-
-            hit.calculateDamages(mod);
+            double[] boosts = {
+                    TargetStatusMultiplierResolver.resolveDebuff(context),
+                    BuffMultiplierResolver.resolveGlovesOfPassage(context, hit),
+                    BuffMultiplierResolver.resolvePuzzleBox(context),
+                    TargetStatusMultiplierResolver.resolveCroesusSpores(context),
+                    BuffMultiplierResolver.resolveGuardiansTriumph(context, hit),
+                    PerkMultiplierResolver.resolve(context),
+                    SigilMultiplierResolver.resolve(context),
+                    TargetStatusMultiplierResolver.resolveHavensilver(context),
+                    TargetStatusMultiplierResolver.resolveNopeNopeNope(context),
+                    TargetStatusMultiplierResolver.resolveGhostHunter(context),
+                    ScrimshawMultiplierResolver.resolve(context)
+            };
+            for (double boost : boosts) hit.calculateDamages(boost);
 
             if (!hauntedBonus.isZero()) applyHauntedBonus(hit, hauntedBonus);
-
-            double postStoredMod = 1;
-            postStoredMod *= AbilityMultiplierResolver.resolve(context, hit);
 
             int flatAdd = FlatAddResolver.resolve(context, hit);
             if (flatAdd != 0) applyFlatAdd(hit, flatAdd);
 
             List<Integer> minMax = FlatRangeAddResolver.resolve(context, hit);
             applyFlatRangeAdd(hit, minMax.getFirst(), minMax.get(1));
-            hit.calculateDamages(postStoredMod);
 
             Debug.stageRow(context, i, hit);
         }

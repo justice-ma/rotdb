@@ -16,5 +16,6 @@ public enum TargetTags {
     HEXHUNTER,
     INQUISITOR,
     TERRASAUR,
-    JADINKO
+    JADINKO,
+    SANGUINE
 }

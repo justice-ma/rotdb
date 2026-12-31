@@ -225,6 +225,25 @@ Would resolve with:
 Status:
 - unresolved
 
+### Slayer perks and abilities: whether two of them count on Vorkath
+
+Why it matters:
+- Vorkath is undead and a dragon. The calculator gives 7% once, even with both the Undead Slayer and Dragon Slayer perks. If
+  both count, its hits are 7% too low. The same goes for the 15% slayer abilities. No other target has two of these types.
+
+Evidence checked, on the RuneScape Wiki (read 2026-12-31):
+- The Dragon Slayer page says that Vorkath is also affected by Undead Slayer. The Ability damage page lists the perks as
+  separate steps. Neither says that both count at once.
+
+Conflicting evidence:
+- None found.
+
+Would resolve with:
+- In game, on Vorkath: the same hit with one of the perks and with both.
+
+Status:
+- unresolved
+
 ### Bolt proc chance: boosts and armour set effects to add
 
 Why it matters:

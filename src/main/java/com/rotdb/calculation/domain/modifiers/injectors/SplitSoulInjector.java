@@ -47,9 +47,15 @@ public class SplitSoulInjector implements Modifier {
         double highestBonus = amuletOfSouls ? 0.5 : 0;
         double averageBonus = amuletOfSouls ? 0.1875 : 0;
 
-        double targetBoost = TargetStatusMultiplierResolver.resolve(context)
-                * PerkMultiplierResolver.resolve(context)
-                * SigilMultiplierResolver.resolve(context);
+        double[] targetBoosts = {
+                TargetStatusMultiplierResolver.resolveDebuff(context),
+                TargetStatusMultiplierResolver.resolveCroesusSpores(context),
+                PerkMultiplierResolver.resolve(context),
+                SigilMultiplierResolver.resolve(context),
+                TargetStatusMultiplierResolver.resolveHavensilver(context),
+                TargetStatusMultiplierResolver.resolveNopeNopeNope(context),
+                TargetStatusMultiplierResolver.resolveGhostHunter(context)
+        };
 
         List<AbilityHitsContext> hits = context.getAbility().getHits();
         int baseCount = hits.size();
@@ -83,7 +89,7 @@ public class SplitSoulInjector implements Modifier {
 
             // Like for other hits, Haunted's bonus comes from the damage before the boosts and is added after them
             HauntedBonus hauntedBonus = HauntedBonusResolver.resolve(context, proc);
-            proc.calculateDamages(targetBoost);
+            for (double boost : targetBoosts) proc.calculateDamages(boost);
             NpcModifier.applyHauntedBonus(proc, hauntedBonus);
 
             hits.add(i + 1, proc);

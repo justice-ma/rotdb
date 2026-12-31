@@ -15,9 +15,14 @@ import com.rotdb.shared.combat.domain.model.enums.HitType;
 public class PostHauntedModifier implements Modifier {
     @Override
     public void apply(CalculationContext context) {
-        double boost = PostHauntedMultiplierResolver.resolve(context);
+        double[] boosts = {
+                PostHauntedMultiplierResolver.resolveSalamancy(context),
+                PostHauntedMultiplierResolver.resolveBalanceOfPower(context),
+                PostHauntedMultiplierResolver.resolveSlayerLodge(context)
+        };
         for (AbilityHitsContext hit : context.getAbility().getHits()) {
-            if (hit.getType() != HitType.SPLITSOUL) hit.calculateDamages(boost);
+            if (hit.getType() == HitType.SPLITSOUL) continue;
+            for (double boost : boosts) hit.calculateDamages(boost);
         }
     }
 }

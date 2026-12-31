@@ -17,27 +17,30 @@ public class BuffMultiplierResolver {
     private static final Set<AbilityId> BLEEDS =
             Set.of(AbilityId.DISMEMBER, AbilityId.SLAUGHTER, AbilityId.MASSACRE, AbilityId.PHANTOMSTRIKE);
 
-    public static double resolve(CalculationContext context, AbilityHitsContext hit) {
+    public static double resolveGlovesOfPassage(CalculationContext context, AbilityHitsContext hit) {
         BuffContext buff = context.getBuffs();
         EquipmentSlot gloves = context.getEquipment().getGloves();
-        double mod = 1;
         boolean bleed = hit.isDot() && BLEEDS.contains(context.getAbility().getId());
         if (buff.has(BuffId.SMASH) && gloves.getEffect().contains(Effect.GLOVESOFPASSAGE) && bleed) {
             // The enchantment only improves the enhanced gloves
-            if (buff.has(BuffId.ENCHANTMENTOFAGONY) && gloves.getEffect().contains(Effect.ENHANCED)) {
-                mod *= 1.25;
-            } else {
-                mod *= 1.2;
-            }
+            return buff.has(BuffId.ENCHANTMENTOFAGONY) && gloves.getEffect().contains(Effect.ENHANCED) ? 1.25 : 1.2;
         }
+        return 1;
+    }
 
+    public static double resolvePuzzleBox(CalculationContext context) {
+        BuffContext buff = context.getBuffs();
         if (buff.has(BuffId.PUZZLEBOX) && buff.stacks(BuffId.PUZZLEBOX) > 1) {
-            mod *= 1.03 + (Math.min(6, buff.stacks(BuffId.PUZZLEBOX)) / 100.0);
+            return 1.03 + (Math.min(6, buff.stacks(BuffId.PUZZLEBOX)) / 100.0);
         }
+        return 1;
+    }
 
+    public static double resolveGuardiansTriumph(CalculationContext context, AbilityHitsContext hit) {
+        BuffContext buff = context.getBuffs();
         if (buff.has(BuffId.GUARDIANSTRIUMPH) && buff.stacks(BuffId.GUARDIANSTRIUMPH) > 0 && hit.getTier() == BASIC) {
-            mod *= 1 + (0.2 * buff.stacks(BuffId.GUARDIANSTRIUMPH));
+            return 1 + (0.2 * buff.stacks(BuffId.GUARDIANSTRIUMPH));
         }
-        return mod;
+        return 1;
     }
 }

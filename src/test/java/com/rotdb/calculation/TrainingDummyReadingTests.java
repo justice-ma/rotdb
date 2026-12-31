@@ -447,9 +447,54 @@ class TrainingDummyReadingTests {
     }
 
     /**
-     * Same setup, without an amulet of souls or Essence of Finality. Vulnerability and Haunted each raise the hit that
-     * Split Soul heals from, and then Split Soul too. It would be 824 if only the hit counted, and 849 if only Split Soul
-     * did.
+     * Read in game on 2026-12-31: same gear, a Haunted dummy without Vulnerability, and a Death Spark basic attack in max
+     * hit mode. Death Spark doubles the attack's 90% to 110% before the fixed and variable parts are rounded down, and
+     * Haunted's cap of 388 comes last. It would be 6792 if the critical strike were doubled, and 7044 if Haunted were too.
+     */
+    @Test
+    void deathSparkDoublesTheAbilityBeforeHaunted() {
+        CalculationContext state = hauntedState();
+        state.getBuffs().getBuffStacks().put(BuffId.DEATHSPARK, 5);
+
+        List<HitResult> hits = calculate(AbilityId.NECROMANCYAUTO, state, 1942);
+
+        assertEquals(List.of(6794), hits.stream().map(HitResult::getHitMaxCrit).toList());
+    }
+
+    /**
+     * Same setup in min hit mode, with Living Death instead of Death Spark. Its 50% works the same way. It would be 9116 if
+     * the finished hit were raised by 50%, and 9310 if Haunted were too.
+     */
+    @Test
+    void livingDeathRaisesFingerOfDeathBeforeHaunted() {
+        CalculationContext state = hauntedState();
+        state.getBuffs().getBuffSet().add(BuffId.LIVINGDEATH);
+
+        List<HitResult> hits = calculate(AbilityId.FINGEROFDEATH, state, 1942);
+
+        assertEquals(List.of(9118), hits.stream().map(HitResult::getHitMinNonCrit).toList());
+    }
+
+    /**
+     * Read in game on 2026-12-31: Bow of the Last Guardian with Elder rune arrows and a normal scrimshaw of cruelty, no
+     * perks, on a dummy with Vulnerability, 1852 ability damage. The boosts on the target each round down: multiplied
+     * together first, they would give 1924.
+     */
+    @Test
+    void boostsOnTheTargetEachRoundDown() {
+        CalculationContext state = lastGuardianState();
+        state.getBuffs().getBuffStacks().put(BuffId.PERFECTEQUILIBRIUMSTACKS, 0);
+        state.getEquipment().getPocket().getEffect().add(Effect.CRUELTYSCRIM);
+        state.getBuffs().getBuffSet().add(BuffId.VULNED);
+
+        List<HitResult> hits = calculate(AbilityId.RANGEDAUTO, state);
+
+        assertEquals(List.of(1923), hits.stream().map(HitResult::getHitMinNonCrit).toList());
+    }
+
+    /**
+     * Same gear, without an amulet of souls or Essence of Finality. Vulnerability and Haunted each raise the hit that Split
+     * Soul heals from, and then Split Soul too. It would be 824 if only the hit counted, and 849 if only Split Soul did.
      */
     @ParameterizedTest(name = "{0}: {1} and {2}")
     @CsvSource({", 1939, 772", "VULNED, 2132, 906", "HAUNTED, 2132, 906"})
@@ -513,6 +558,15 @@ class TrainingDummyReadingTests {
 
         assertEquals(6, hits.size());
         for (HitResult hit : hits.subList(1, 6)) assertEquals(bleed, hit.getHitMinNonCrit());
+    }
+
+    private static CalculationContext hauntedState() {
+        CalculationContext state = BaseCombatState.baseState();
+        state.getEquipment().getMainhand().setClazz(CombatStyles.NECROMANCY);
+        state.getEquipment().getMainhand().setSlot(Slots.MAINHAND);
+        state.getPerks().getPerk().put(Perks.PRECISE, 6);
+        state.getBuffs().getBuffSet().add(BuffId.HAUNTED);
+        return state;
     }
 
     private static CalculationContext splitSoulState() {

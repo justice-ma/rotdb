@@ -105,6 +105,7 @@ class SplitSoulInjectorTests {
     @Test
     void havensilverCountsForTheHitAndForSplitSoul() {
         DamageRequest request = basicAttack(1315);
+        request.getTarget().setTags(EnumSet.of(TargetTags.SANGUINE));
         request.getEquipment().getAmmo().getEffect().add(Effect.HAVENSILVER);
 
         assertEquals(List.of(1972, 1182), calculate(request).stream().map(HitResult::getHitMinNonCrit).toList());
