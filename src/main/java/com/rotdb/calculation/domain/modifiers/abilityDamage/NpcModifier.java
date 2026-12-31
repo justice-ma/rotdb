@@ -5,7 +5,6 @@ import com.rotdb.calculation.domain.modifiers.Modifier;
 import com.rotdb.calculation.domain.resolvers.Debug;
 import com.rotdb.calculation.domain.resolvers.abilityDamage.npc.*;
 import com.rotdb.shared.combat.domain.model.context.AbilityHitsContext;
-import com.rotdb.shared.combat.domain.model.enums.HitType;
 
 import java.util.List;
 
@@ -19,36 +18,34 @@ public class NpcModifier implements Modifier {
             double mod = 1;
             AbilityHitsContext hit = context.getAbility().getHits().get(i);
 
-            if (hit.getType() != HitType.SPLITSOUL) {
-                HauntedBonus hauntedBonus = HauntedBonusResolver.resolve(context, hit);
-                mod *= BuffMultiplierResolver.resolve(context, hit);
-                mod *= PerkMultiplierResolver.resolve(context);
-                mod *= ScrimshawMultiplierResolver.resolve(context);
-                mod *= TargetStatusMultiplierResolver.resolve(context);
-                mod *= SigilMultiplierResolver.resolve(context);
+            HauntedBonus hauntedBonus = HauntedBonusResolver.resolve(context, hit);
+            mod *= BuffMultiplierResolver.resolve(context, hit);
+            mod *= PerkMultiplierResolver.resolve(context);
+            mod *= ScrimshawMultiplierResolver.resolve(context);
+            mod *= TargetStatusMultiplierResolver.resolve(context);
+            mod *= SigilMultiplierResolver.resolve(context);
 
-                hit.calculateDamages(mod);
+            hit.calculateDamages(mod);
 
-                if (!hauntedBonus.isZero()) applyHauntedBonus(hit, hauntedBonus);
+            if (!hauntedBonus.isZero()) applyHauntedBonus(hit, hauntedBonus);
 
-                double postStoredMod = 1;
-                postStoredMod *= PostHauntedMultiplierResolver.resolve(context);
-                postStoredMod *= AbilityMultiplierResolver.resolve(context, hit);
+            double postStoredMod = 1;
+            postStoredMod *= AbilityMultiplierResolver.resolve(context, hit);
 
-                int flatAdd = FlatAddResolver.resolve(context, hit);
-                if (flatAdd != 0) applyFlatAdd(hit, flatAdd);
+            int flatAdd = FlatAddResolver.resolve(context, hit);
+            if (flatAdd != 0) applyFlatAdd(hit, flatAdd);
 
-                List<Integer> minMax = FlatRangeAddResolver.resolve(context, hit);
-                applyFlatRangeAdd(hit, minMax.getFirst(), minMax.get(1));
-                hit.calculateDamages(postStoredMod);
-            }
+            List<Integer> minMax = FlatRangeAddResolver.resolve(context, hit);
+            applyFlatRangeAdd(hit, minMax.getFirst(), minMax.get(1));
+            hit.calculateDamages(postStoredMod);
 
             Debug.stageRow(context, i, hit);
         }
         Debug.stageFooter(context);
     }
 
-    private void applyHauntedBonus(AbilityHitsContext hit, HauntedBonus b) {
+    /** Split Soul uses this too. */
+    public static void applyHauntedBonus(AbilityHitsContext hit, HauntedBonus b) {
         hit.setCritMin(hit.getCritMin() + b.getMinCrit());
         hit.setCritMax(hit.getCritMax() + b.getMaxCrit());
         hit.setCritDamage(hit.getCritDamage() + (b.getMinCrit() + b.getMaxCrit()) / 2);

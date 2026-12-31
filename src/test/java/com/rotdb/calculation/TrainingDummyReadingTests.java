@@ -447,6 +447,51 @@ class TrainingDummyReadingTests {
     }
 
     /**
+     * Same setup, without an amulet of souls or Essence of Finality. Vulnerability and Haunted each raise the hit that
+     * Split Soul heals from, and then Split Soul too. It would be 824 if only the hit counted, and 849 if only Split Soul
+     * did.
+     */
+    @ParameterizedTest(name = "{0}: {1} and {2}")
+    @CsvSource({", 1939, 772", "VULNED, 2132, 906", "HAUNTED, 2132, 906"})
+    void vulnerabilityAndHauntedBoostSplitSoul(BuffId debuff, int hit, int splitSoul) {
+        CalculationContext state = splitSoulState();
+        if (debuff != null) state.getBuffs().getBuffSet().add(debuff);
+
+        List<HitResult> hits = calculate(AbilityId.NECROMANCYAUTO, state, 1942);
+
+        assertEquals(List.of(hit, splitSoul), hits.stream().map(HitResult::getHitMinNonCrit).toList());
+    }
+
+    /** Same setup with both. Haunted's bonus isn't boosted by Vulnerability: Split Soul would be 1045 if it were. */
+    @Test
+    void vulnerabilityAndHauntedAreAddedTogetherOnSplitSoul() {
+        CalculationContext state = splitSoulState();
+        state.getBuffs().getBuffSet().add(BuffId.VULNED);
+        state.getBuffs().getBuffSet().add(BuffId.HAUNTED);
+
+        List<HitResult> hits = calculate(AbilityId.NECROMANCYAUTO, state, 1942);
+
+        assertEquals(List.of(2325, 1036), hits.stream().map(HitResult::getHitMinNonCrit).toList());
+    }
+
+    /**
+     * Read in game on 2026-12-30: Bow of the Last Guardian with Elder rune arrows and a normal scrimshaw of cruelty, no
+     * perks, amulet or Vulnerability. The scrimshaw raises the hit that Split Soul heals from, but not Split Soul itself,
+     * which would be 730.
+     */
+    @Test
+    void crueltyScrimshawDoesNotBoostSplitSoulItself() {
+        CalculationContext state = lastGuardianState();
+        state.getBuffs().getBuffStacks().put(BuffId.PERFECTEQUILIBRIUMSTACKS, 0);
+        state.getEquipment().getPocket().getEffect().add(Effect.CRUELTYSCRIM);
+        state.getBuffs().getBuffSet().add(BuffId.SPLITSOUL);
+
+        List<HitResult> hits = calculate(AbilityId.RANGEDAUTO, state);
+
+        assertEquals(List.of(1749, 696), hits.stream().map(HitResult::getHitMinNonCrit).toList());
+    }
+
+    /**
      * Read on a developer world on 2026-12-30: level 120, Morrigan's javelin, no other gear, perks, potions or prayers.
      * Rend with gloves of passage boosts the bleed by 20%, even one that is already running. Only the bleed was read.
      */
@@ -468,6 +513,15 @@ class TrainingDummyReadingTests {
 
         assertEquals(6, hits.size());
         for (HitResult hit : hits.subList(1, 6)) assertEquals(bleed, hit.getHitMinNonCrit());
+    }
+
+    private static CalculationContext splitSoulState() {
+        CalculationContext state = BaseCombatState.baseState();
+        state.getEquipment().getMainhand().setClazz(CombatStyles.NECROMANCY);
+        state.getEquipment().getMainhand().setSlot(Slots.MAINHAND);
+        state.getPerks().getPerk().put(Perks.PRECISE, 6);
+        state.getBuffs().getBuffSet().add(BuffId.SPLITSOUL);
+        return state;
     }
 
     private static CalculationContext lastGuardianState() {

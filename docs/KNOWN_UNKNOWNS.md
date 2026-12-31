@@ -196,6 +196,35 @@ Would resolve with:
 Status:
 - provisional: the project owner accepted this rule on 2026-12-30, as their testing and the wiki's rule for arrow 1 agree
 
+### Split Soul: whether Balance of Power counts for it
+
+Why it matters:
+- In the calculator, Balance of Power raises neither the hit that Split Soul heals from nor Split Soul's own hit. If it counts
+  for Split Soul in the game, Split Soul is too low with it.
+
+Evidence checked:
+- In game on 2026-12-30, by the project owner: Vulnerability and Haunted each count for both, 772 becoming 906. The
+  scrimshaw of cruelty only counts for the hit: 1749 with a Split Soul of 696, not 730. Vulnerability and Haunted together
+  give a Split Soul of 1036, as calculated.
+- In game on 2026-12-30, on a ravenous strigoi, one hit: Havensilver counts for both. A hit of 1972 came with a Split Soul of
+  1182, which is 1.5 times the 788 it heals enough for.
+- In game on 2026-12-30, on Ahrim, one hit: three pieces of Ghost hunter equipment count for both. A hit of 2225 came with a
+  Split Soul of 928, which is 1.1 times the 844 it heals enough for.
+- In game on 2026-12-30, on a Rex Matriarch, one hit: Salamancy counts for neither. A hit of 3218 came with a Split Soul of
+  956, which fits the 2799 from before Salamancy's 15%. The whole 3218 would give 1040.
+- In game on 2026-12-30, on Anachronia, one hit: a tier 3 Slayer Lodge counts for neither. A hit of 2157 came with a Split Soul
+  of 804, which fits the 2035 from before the Lodge's 6%. The whole 2157 would give 828.
+- The wiki's Ability damage page lists Balance of Power right after Salamancy, so the calculator treats them the same.
+- The RuneScape Wiki's Split Soul calculator (read 2026-12-30) also counts Croesus spores, NopeNopeNope, the slayer perks and
+  the slayer abilities for both. It leaves out Balance of Power, but also Haunted, so that doesn't settle it.
+
+Would resolve with:
+- In game, during the Zamorak fight: a hit and its Split Soul with Balance of Power active below 60% life, and no amulet of
+  souls or Essence of Finality.
+
+Status:
+- unresolved
+
 ### Bolt proc chance: boosts and armour set effects to add
 
 Why it matters:

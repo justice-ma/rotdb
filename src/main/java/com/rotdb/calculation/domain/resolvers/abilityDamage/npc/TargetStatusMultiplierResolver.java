@@ -45,10 +45,6 @@ public class TargetStatusMultiplierResolver {
             }
         }
 
-        if (buff.has(BuffId.SLAYERLODGE) && buff.stacks(BuffId.SLAYERLODGE) > 0) {
-            mod *= buff.stacks(BuffId.SLAYERLODGE) == 1 ? 1.01 : buff.stacks(BuffId.SLAYERLODGE) == 2 ? 1.03 : 1.06;
-        }
-
         if (equipment.getMainhand().getEffect().contains(Effect.HAVENSILVER) || equipment.getAmmo().getEffect().contains(Effect.HAVENSILVER)) {
             mod *= 1.5;
         }

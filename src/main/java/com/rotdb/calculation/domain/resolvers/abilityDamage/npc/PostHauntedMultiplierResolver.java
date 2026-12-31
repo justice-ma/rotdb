@@ -25,6 +25,10 @@ public class PostHauntedMultiplierResolver {
             mod *= 1.15;
         }
 
+        if (buff.has(BuffId.SLAYERLODGE) && buff.stacks(BuffId.SLAYERLODGE) > 0) {
+            mod *= buff.stacks(BuffId.SLAYERLODGE) == 1 ? 1.01 : buff.stacks(BuffId.SLAYERLODGE) == 2 ? 1.03 : 1.06;
+        }
+
         return mod;
     }
 }
