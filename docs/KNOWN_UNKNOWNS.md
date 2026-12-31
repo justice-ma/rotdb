@@ -120,31 +120,6 @@ Would resolve with:
 Status:
 - unresolved
 
-### Bow of the Last Guardian: the proc gets Flanking twice
-
-Why it matters:
-- A flanking Binding Shot that sets off Perfect Equilibrium shows far too much damage. To fix when testing reaches
-  `PerfectEquilibriumInjector`.
-
-Known bug:
-- The proc takes 33%-37% of the hit that set it off, which already includes Flanking. `PerfectEquilibriumInjector` then
-  runs `AbilitySpecificModifier` on the proc, which multiplies it by Flanking again.
-- With 2,000 ability damage and Flanking 4, the proc does 3,523-4,583 before crits. The wiki's formula, 12%-16% ability
-  damage plus 33%-37% of the hit, gives 1,355-1,763.
-
-Evidence checked:
-- The RuneScape Wiki's Perfect Equilibrium details (read 2026-12-30), and a calculator run on 2026-12-30.
-
-Conflicting evidence:
-- None.
-
-Would resolve with:
-- Check whether the other steps the injector repeats, such as prayers and auras, also count twice.
-- In game: one flanking Binding Shot on the eighth stack, reading both hits.
-
-Status:
-- unresolved
-
 ### Dragonstone bolts: which boosts raise the dragonfire hit
 
 Why it matters:
@@ -287,6 +262,32 @@ Conflicting evidence:
 
 Would resolve with:
 - In game: the burst after a known number of stacks, with and without Vulnerability, and Split Soul next to a boosted hit.
+
+Status:
+- unresolved
+
+### Barrows sets, Goliath and Spellcaster gloves, attuned crystal: how they mix with other boosts
+
+Why it matters:
+- These effects trigger by chance. The calculator raises each hit by the average boost, so the average is right but no single
+  hit shows a proc. Any mistake in their place in the damage order changes results by rounding only, except where a boost is
+  added instead of multiplied.
+
+Evidence checked, on the RuneScape Wiki (read 2026-12-31):
+- Dharok's set: 25% chance; up to 100% more on basic abilities, 40% on enhanced ones and 10-20% on ultimates. It uses base
+  life points only, and doesn't stack with Berserker's Fury.
+- Verac's set: 20% chance of about 14% more damage. Its place in the damage order is listed as unknown.
+- Goliath and Spellcaster gloves: 5% chance of 25% more on basic abilities.
+- Attuned crystal weapons: 25% more damage, at a chance that depends on Agility: 12% at level 99.
+
+Assumed:
+- Level 99 Agility, because the calculator has no Agility setting.
+- 15% for Dharok's on ultimates, and nothing on special attacks.
+- Crystal and attuned crystal armour worn together count as crystal armour.
+- Verac's boost is multiplied with the other multiplicative boosts.
+
+Would resolve with:
+- In game: Verac's and Dharok's procs in min hit mode on a dummy, with and without one other boost.
 
 Status:
 - unresolved

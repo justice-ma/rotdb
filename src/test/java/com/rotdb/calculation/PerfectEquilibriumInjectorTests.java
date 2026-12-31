@@ -8,6 +8,7 @@ import com.rotdb.shared.combat.domain.model.context.AbilityHitsContext;
 import com.rotdb.shared.combat.domain.model.enums.BuffId;
 import com.rotdb.shared.combat.domain.model.enums.CombatStyles;
 import com.rotdb.shared.combat.domain.model.enums.HitType;
+import com.rotdb.shared.combat.domain.model.enums.Perks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -32,6 +33,17 @@ class PerfectEquilibriumInjectorTests {
     @Test
     void dealsPartOfTheAbilityDamageAndOfTheHitThatSetItOff() {
         AbilityHitsContext proc = procs(contextFor(AbilityId.RANGEDAUTO, 7, false)).getFirst();
+
+        assertEquals(417, proc.getCurrentMin());
+        assertEquals(567, proc.getCurrentMax());
+    }
+
+    /** Flanking already raised the hit that set it off, so the proc's share of that hit has it once. */
+    @Test
+    void flankingDoesNotCountASecondTime() {
+        CalculationContext context = contextFor(AbilityId.BINDINGSHOT, 7, false);
+        context.getPerks().getPerk().put(Perks.FLANKING, 4);
+        AbilityHitsContext proc = procs(context).getFirst();
 
         assertEquals(417, proc.getCurrentMin());
         assertEquals(567, proc.getCurrentMax());

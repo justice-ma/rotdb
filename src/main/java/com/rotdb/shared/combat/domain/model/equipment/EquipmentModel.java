@@ -145,6 +145,19 @@ public class EquipmentModel {
         return countSetPieces(Effect.ELITEDRACOLICH, buffs, getHead(), getBody(), getLegs(), getGloves(), getBoots());
     }
 
+    public boolean hasFullBarrowsSet(Effect set, BuffContext buffs) {
+        return countSetPieces(set, buffs, getHead(), getBody(), getLegs(), getMainhand()) == 4;
+    }
+
+    /** An amulet of the forsaken changes the effect of a Barrows set, but not of the golden version. */
+    public boolean hasForsakenBarrowsEffect() {
+        boolean golden = getHead().getEffect().contains(Effect.GOLDENBARROWS)
+                || getBody().getEffect().contains(Effect.GOLDENBARROWS)
+                || getLegs().getEffect().contains(Effect.GOLDENBARROWS)
+                || getMainhand().getEffect().contains(Effect.GOLDENBARROWS);
+        return getNeck().getEffect().contains(Effect.AMULETOFTHEFORSAKEN) && !golden;
+    }
+
     public int countSetPieces(Effect effect, BuffContext buffs, EquipmentSlot... slots) {
         int pieces = 0;
         int pieceValue = 1;

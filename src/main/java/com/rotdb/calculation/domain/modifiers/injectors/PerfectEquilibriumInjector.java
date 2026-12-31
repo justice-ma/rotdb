@@ -7,7 +7,6 @@ import com.rotdb.calculation.domain.model.context.CalculationContext;
 import com.rotdb.shared.combat.domain.model.enums.BuffId;
 import com.rotdb.shared.combat.domain.model.enums.CombatStyles;
 import com.rotdb.shared.combat.domain.model.equipment.EquipmentSlot;
-import com.rotdb.calculation.domain.modifiers.abilityDamage.AbilitySpecificModifier;
 import com.rotdb.calculation.domain.modifiers.abilityDamage.AdditiveModifier;
 import com.rotdb.calculation.domain.modifiers.abilityDamage.CoreModifier;
 import com.rotdb.calculation.domain.resolvers.Debug;
@@ -26,11 +25,10 @@ import static com.rotdb.shared.combat.domain.model.enums.HitType.*;
 
 public class PerfectEquilibriumInjector implements Modifier {
 
-    // Must be EXACTLY the modifiers that produce pre-crit hit damage (currentMin/currentMax)
-    // Do NOT include CritModifier, AggregationModifier, or this injector.
+    // The boosts that count for the hit that sets it off, and then for the proc again. AbilitySpecificModifier isn't one of
+    // them: Flanking belongs to the ability, so the proc only gets it through that hit.
     private static final List<Modifier> PRE_CRIT_PIPELINE = List.of(
             new InvisibleAbilityModifier(),
-            new AbilitySpecificModifier(),
             new StyleSpecificModifier(),
             new PreciseModifier(),
             new AdditiveModifier(),
