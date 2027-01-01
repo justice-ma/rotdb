@@ -33,8 +33,8 @@ public final class Debug {
                     "| %-" + W_NUM  + "s " +   // cMin
                     "| %-" + W_NUM  + "s " +   // cMax
                     "| %-" + W_NUM  + "s " +   // cAvg
-                    "| %-" + W_NUM  + "s " +   // bolgMin
-                    "| %-" + W_NUM  + "s " +   // bolgMax
+                    "| %-" + W_NUM  + "s " +   // preBolgMin
+                    "| %-" + W_NUM  + "s " +   // preBolgMax
                     "|%n";
 
     // Total printed width of a row (used for separators/banners)
@@ -73,7 +73,7 @@ public final class Debug {
                 "curMin", "curMax", "curAvg",
                 "ncMin", "ncMax", "ncAvg",
                 "cMin", "cMax", "cAvg",
-                "bolgMin", "bolgMax"
+                "preBolgMin", "preBolgMax"
         );
         line();
     }
@@ -97,8 +97,8 @@ public final class Debug {
                 s(hit.getCritMin()),
                 s(hit.getCritMax()),
                 s(hit.getCritDamage()),
-                s(hit.getBolgMin()),
-                s(hit.getBolgMax())
+                s(hit.getPreBolgMin()),
+                s(hit.getPreBolgMax())
         );
     }
 

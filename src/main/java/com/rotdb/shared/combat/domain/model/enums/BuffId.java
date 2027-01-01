@@ -62,6 +62,8 @@ public enum BuffId {
     ESSENCECORRUPTIONSTACKS(0, 100, true, "Essence Corruption"),
     NOFEAR(0, 2, true, "No Fear"),
     PERFECTEQUILIBRIUMSTACKS(0, 7, true, "Perfect Equilibrium"),
+    /** Not a buff in the game: starts each ability at the stacks whose procs deal the most damage. */
+    OPTIMALPERFECTEQUILIBRIUM(0, 0, false, "Optimal Perfect Equilibrium"),
     PRIMORDIALICESTACKS(0, 10, true, "Primordial Ice"),
     TIMESINCELASTATTACK(0, 10, true, "Time Since Last Attack"),
     REAPERSTACKS(0, 30, true, "Reaper Stacks"),

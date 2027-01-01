@@ -125,8 +125,8 @@ class CoreModifierTests {
         new CoreModifier().apply(context);
 
         AbilityHitsContext hit = context.getAbility().getHits().getFirst();
-        assertEquals(135_960, hit.getBolgMin());
-        assertEquals(271_920, hit.getBolgMax());
+        assertEquals(135_960, hit.getPreBolgMin());
+        assertEquals(271_920, hit.getPreBolgMax());
     }
 
     @ParameterizedTest

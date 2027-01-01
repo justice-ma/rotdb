@@ -28,8 +28,8 @@ public class CoreModifier implements Modifier {
             hit.setCurrentDamage((hit.getCurrentMin() + hit.getCurrentMax()) / 2);
             hit.calculateDamages(bf * DharokMultiplierResolver.resolve(context, hit));
 
-            // Store damages for BolG
-            hit.setBolgDamages(hit.getCurrentDamage(), hit.getCurrentMax(), hit.getCurrentMin());
+            // The hit's own damage before any Perfect Equilibrium proc, which takes its 33-37% from this
+            hit.setPreBolgDamages(hit.getCurrentDamage(), hit.getCurrentMax(), hit.getCurrentMin());
             Debug.stageRow(context, i, hit);
         }
         Debug.stageFooter(context);

@@ -12,5 +12,6 @@ public record AbilityCardResultDto(
         double nonCritMin,
         double nonCritMax,
         double nonCritAvg,
-        int hits
+        int hits,
+        Integer optimalStacks
 ) {}

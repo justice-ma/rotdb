@@ -75,6 +75,32 @@ class DamageControllerTest {
         assertEquals(batchDamage(requestWithHitChance("null")) / 2, batchDamage(requestWithHitChance("50")), 5);
     }
 
+    /** Snap Shot's second hit sets off the extra attack, so two stacks are optimal. The one sent with it is ignored. */
+    @Test
+    void optimalStacksAreUsedAndNamed() throws Exception {
+        long bow = addItem("Test Bow of the Last Guardian", "TWOHANDED", 0, "{}");
+        database.update("UPDATE equipment SET class = 'RANGED', style = 'ARROW' WHERE id = ?", bow);
+        String withStacks = bowRequest(bow, "\"BALANCEBYFORCE\"", 2);
+        String optimal = bowRequest(bow, "\"BALANCEBYFORCE\", \"OPTIMALPERFECTEQUILIBRIUM\"", 1);
+
+        String single = send("/damage/calculate", optimal);
+        String batch = send("/damage/calculate/batch", "{\"base\": %s, \"abilityIds\": [\"SNAPSHOT\"]}".formatted(optimal));
+
+        int best = averageDamage("/damage/calculate", withStacks);
+        assertTrue(best > averageDamage("/damage/calculate", bowRequest(bow, "\"BALANCEBYFORCE\"", 1)));
+        assertEquals(best, JsonPath.<Integer>read(single, "$.totalAvgDamage"));
+        assertEquals(2, JsonPath.<Integer>read(single, "$.optimalStacks"));
+        assertEquals(best, JsonPath.<Double>read(batch, "$.SNAPSHOT.avg"));
+        assertEquals(2, JsonPath.<Integer>read(batch, "$.SNAPSHOT.optimalStacks"));
+    }
+
+    private static String bowRequest(long bow, String buffs, int stacks) {
+        return """
+                {"abilityId": "SNAPSHOT", "skills": {"ranged": 120}, "equipment": {"mainhandId": %d}, "spell": "INCITEFEAR",
+                 "buffs": {"enabledBuffs": [%s], "buffStacks": {"PERFECTEQUILIBRIUMSTACKS": %d}}, "potions": [],
+                 "selectedPrayers": [], "perks": {"selectedPerks": {}}}""".formatted(bow, buffs, stacks);
+    }
+
     /** The plugin sends the game's own item IDs and the ability damage it reads in game. */
     @Test
     void officialItemIdsAreFound() throws Exception {
