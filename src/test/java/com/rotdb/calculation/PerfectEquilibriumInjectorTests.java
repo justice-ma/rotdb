@@ -127,7 +127,7 @@ class PerfectEquilibriumInjectorTests {
         List<Integer> damage = numbers(hitDamage);
         List<AbilityHitsContext> hits = context.getAbility().getHits();
         hits.subList(damage.size(), hits.size()).clear();
-        for (int i = 0; i < hits.size(); i++) hits.get(i).setBolgDamages(damage.get(i), damage.get(i), damage.get(i));
+        for (int i = 0; i < hits.size(); i++) hits.get(i).setPreBolgDamages(damage.get(i), damage.get(i), damage.get(i));
         context.getBuffs().getBuffSet().add(BuffId.OPTIMALPERFECTEQUILIBRIUM);
 
         assertEquals(numbers(triggers), triggeringHits(context));
@@ -258,7 +258,7 @@ class PerfectEquilibriumInjectorTests {
         context.getDamage().setBaseDamage(ABILITY_DAMAGE);
         context.getBuffs().getBuffStacks().put(BuffId.PERFECTEQUILIBRIUMSTACKS, stacks);
         if (balanceByForce) context.getBuffs().getBuffSet().add(BuffId.BALANCEBYFORCE);
-        for (AbilityHitsContext hit : context.getAbility().getHits()) hit.setBolgDamages(1_000, 1_100, 900);
+        for (AbilityHitsContext hit : context.getAbility().getHits()) hit.setPreBolgDamages(1_000, 1_100, 900);
         return context;
     }
 }

@@ -5,7 +5,7 @@ import com.rotdb.shared.combat.domain.model.enums.HitType;
 
 public class AbilityHitsContext implements Cloneable {
     private int parentIndex, critMin, critMax, critDamage, nonCritMin, nonCritMax, nonCritDamage, currentDamage,
-            currentMin, currentMax, bolgMin, bolgMax, bolgDamage, dragonfireMin, dragonfireMax, hitTiming;
+            currentMin, currentMax, preBolgMin, preBolgMax, preBolgDamage, dragonfireMin, dragonfireMax, hitTiming;
     private double min, max, critChanceModifier, critDamageModifier, minCritDamage, maxCritDamage, averageCritDamage, expectedOccurences;
     private boolean dot, needsRangeRecalc, rangeCalculated, forcedCrit;
     private AbilityTier tier;
@@ -91,10 +91,10 @@ public class AbilityHitsContext implements Cloneable {
         return (int) (damage + 1e-6);
     }
 
-    public void setBolgDamages (int damage, int max, int min) {
-        this.bolgDamage = damage;
-        this.bolgMax = max;
-        this.bolgMin = min;
+    public void setPreBolgDamages (int damage, int max, int min) {
+        this.preBolgDamage = damage;
+        this.preBolgMax = max;
+        this.preBolgMin = min;
     }
 
     public void setDragonfireDamages(int min, int max) {
@@ -132,9 +132,9 @@ public class AbilityHitsContext implements Cloneable {
         this.currentMax = 0;
         this.currentDamage = 0;
 
-        this.bolgMin = 0;
-        this.bolgMax = 0;
-        this.bolgDamage = 0;
+        this.preBolgMin = 0;
+        this.preBolgMax = 0;
+        this.preBolgDamage = 0;
 
         this.dragonfireMin = 0;
         this.dragonfireMax = 0;
@@ -269,28 +269,28 @@ public class AbilityHitsContext implements Cloneable {
         this.currentMax = currentMax;
     }
 
-    public int getBolgMin() {
-        return bolgMin;
+    public int getPreBolgMin() {
+        return preBolgMin;
     }
 
-    public void setBolgMin(int bolgMin) {
-        this.bolgMin = bolgMin;
+    public void setPreBolgMin(int preBolgMin) {
+        this.preBolgMin = preBolgMin;
     }
 
-    public int getBolgMax() {
-        return bolgMax;
+    public int getPreBolgMax() {
+        return preBolgMax;
     }
 
-    public void setBolgMax(int bolgMax) {
-        this.bolgMax = bolgMax;
+    public void setPreBolgMax(int preBolgMax) {
+        this.preBolgMax = preBolgMax;
     }
 
-    public int getBolgDamage() {
-        return bolgDamage;
+    public int getPreBolgDamage() {
+        return preBolgDamage;
     }
 
-    public void setBolgDamage(int bolgDamage) {
-        this.bolgDamage = bolgDamage;
+    public void setPreBolgDamage(int preBolgDamage) {
+        this.preBolgDamage = preBolgDamage;
     }
 
     public int getDragonfireMin() {

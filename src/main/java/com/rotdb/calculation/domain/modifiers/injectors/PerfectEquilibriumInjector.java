@@ -89,8 +89,8 @@ public class PerfectEquilibriumInjector implements Modifier {
             if (stacks == thresh) {
                 stacks = 0;
 
-                int triggerMin = parent.getBolgMin();
-                int triggerMax = parent.getBolgMax();
+                int triggerMin = parent.getPreBolgMin();
+                int triggerMax = parent.getPreBolgMax();
 
                 if (triggerMin <= 0 || triggerMax <= 0) {
                     if (isCrystalRain) break;
@@ -131,7 +131,7 @@ public class PerfectEquilibriumInjector implements Modifier {
                 proc.setNonCritMax(procMax);
                 proc.setNonCritDamage(procAvg);
 
-                proc.setBolgDamages(procAvg, procMax, procMin);
+                proc.setPreBolgDamages(procAvg, procMax, procMin);
                 proc.setDragonfireDamages(worldMin[2], worldMax[3]);
 
                 proc.setRangeCalculated(true);
@@ -162,9 +162,9 @@ public class PerfectEquilibriumInjector implements Modifier {
         long[] damage = new long[thresh];
         for (int i = 0; i < stackingHits.size(); i++) {
             AbilityHitsContext hit = stackingHits.get(i);
-            if (hit.getBolgMin() <= 0 || hit.getBolgMax() <= 0) continue;
+            if (hit.getPreBolgMin() <= 0 || hit.getPreBolgMax() <= 0) continue;
             // The middle of a proc's range is 14% ability damage and 35% of the hit. This is 200 times that, to stay exact.
-            damage[thresh - 1 - i % thresh] += 28L * baseDamage + 35L * (hit.getBolgMin() + hit.getBolgMax());
+            damage[thresh - 1 - i % thresh] += 28L * baseDamage + 35L * (hit.getPreBolgMin() + hit.getPreBolgMax());
         }
 
         int best = 0;
