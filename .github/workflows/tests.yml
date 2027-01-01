@@ -53,3 +53,39 @@ jobs:
 
       - name: Run the tests
         run: ./mvnw -B test
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Check types
+        run: npm run typecheck
+
+      # Only the new page: the old one has lint errors that leave with it.
+      - name: Lint the new page
+        run: npx eslint src/calculator --max-warnings 0
+
+      - name: Run the tests
+        run: npm test
+
+      - name: Build both pages
+        run: npm run build
