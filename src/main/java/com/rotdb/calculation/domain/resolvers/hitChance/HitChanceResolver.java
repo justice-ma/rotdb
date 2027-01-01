@@ -5,7 +5,11 @@ import com.rotdb.calculation.domain.resolvers.hitChance.accuracy.PlayerAccuracyR
 import com.rotdb.calculation.domain.resolvers.hitChance.additive.AdditiveHitchanceModifiersResolver;
 
 public class HitChanceResolver {
+    /** A typed hit chance is used as it is: no defences or accuracy bonuses are added to it. */
     public static double resolve(CalculationContext context) {
+        Double typed = context.getTarget().getTypedHitChance();
+        if (typed != null) return typed;
+
         int accuracy = PlayerAccuracyResolver.resolve(context);
         int armour = TargetDefenceResolver.resolve(context);
         int affinity = AffinityResolver.resolve(context);

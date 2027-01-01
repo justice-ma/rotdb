@@ -89,6 +89,12 @@ Status:
 Why it matters:
 - Hit chance scales every hit once a target is selected. With no target it is normally 100%, so these were set aside on
   2026-12-30 until hit chance becomes relevant.
+- A damage request can hold a typed hit chance since 2027-01-01, which replaces the calculated one. Most bugs below don't
+  matter then. Before the new page gets its hit chance box, these do:
+  - Conjures still lose damage. At 50%, Skeleton Warrior goes from 1,110 to 554 in the mockup's necromancy preset.
+  - Snipe gets nothing extra from nightmare gauntlets. That is right only if the game's target panel already counts them.
+  - Under 1%, some damage remains. The wiki says that every attack misses there. From 1% up, bonus damage such as Frostblades
+    and enchanted bolts rightly keeps its full value, because the wiki's Ability damage page also adds it after hit chance.
 
 Known bugs, with what the RuneScape Wiki says (read 2026-12-30):
 - Every selected target gets 60 affinity. `TargetContextMapper` reads the combat style before it is set. It should use
@@ -114,8 +120,29 @@ Would resolve with:
 - Conjures, in game: at Necromancy 50 with a tier 50 death guard and lantern, attack a target where the target panel shows
   under 75% hit chance. Conjure a Skeleton Warrior and compare its first hit with ability damage. 22%-28% means conjures
   ignore hit chance; clearly less means they don't. Training dummies are too easy to hit for this.
+- Nightmare gauntlets, in game: on a target where the panel shows under 75%, compare the number with and without the
+  gauntlets, before and during Snipe. The wiki doesn't say whether the panel counts their 25%.
 - Darklight or Silverlight, in game: compare the hit chance shown on a demon with and without the weapon's bonus.
 - A refresh of target affinities from the wiki, done together with the affinity fix.
+
+Status:
+- unresolved
+
+### Perfect Equilibrium: whether hit chance lowers all of it
+
+Why it matters:
+- Its damage has two parts: 12-16% of ability damage, and 33-37% of the hit that sets it off. In the calculator, hit chance
+  only lowers the second part. If it lowers both in the game, Perfect Equilibrium is too high below 100% hit chance.
+
+Evidence checked:
+- The RuneScape Wiki's pages on hit chance and the Bow of the Last Guardian (read 2027-01-01) don't say.
+
+Conflicting evidence:
+- None.
+
+Would resolve with:
+- In game, on a target where the target panel shows well under 100% hit chance: Perfect Equilibrium's hit next to the hit
+  that set it off.
 
 Status:
 - unresolved

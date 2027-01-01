@@ -26,7 +26,9 @@ public record DamageCalcRequestDto(
         HitCapMode hitCapMode,
         String clientId,
         String sessionId,
-        Integer baseAbilityDamage
+        Integer baseAbilityDamage,
+        /* In percent. Null means that it's worked out from the target. */
+        Double hitChance
 ) {
     public record Skills(Integer strength, Integer magic, Integer ranged, Integer necromancy, Integer attack,
                          Integer defence, Integer herblore, Integer maxHp, Integer currentHp) {}

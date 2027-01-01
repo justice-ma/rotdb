@@ -13,6 +13,7 @@ public class TargetContext {
     private WeaponStyle weaponWeakness;
     private EnumSet<TargetTags> tags;
     private boolean allBonusesApply;
+    private Double typedHitChance;
 
     public boolean has(TargetTags tag) {
         return tags.contains(tag);
@@ -131,6 +132,15 @@ public class TargetContext {
      */
     public void setAllBonusesApply(boolean allBonusesApply) {
         this.allBonusesApply = allBonusesApply;
+    }
+
+    public Double getTypedHitChance() {
+        return typedHitChance;
+    }
+
+    /** The hit chance that the player read in game, from 0 to 1. Null means that it's worked out from the target's defences. */
+    public void setTypedHitChance(Double typedHitChance) {
+        this.typedHitChance = typedHitChance;
     }
 
     public EnumSet<TargetTags> getTags() {

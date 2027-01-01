@@ -77,6 +77,7 @@ public final class DamageRequestMapper {
                 request.targetMaxHp(),
                 request.targetSize(),
                 equipment);
+        if (request.hitChance() != null) target.setTypedHitChance(Math.clamp(request.hitChance(), 0, 100) / 100);
         dr.setTarget(target);
         dr.setSpell(spell);
         dr.setSelectedPrayers(prayer);

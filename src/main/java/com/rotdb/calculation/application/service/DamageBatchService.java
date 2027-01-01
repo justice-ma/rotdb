@@ -87,7 +87,8 @@ public class DamageBatchService {
                 base.hitCapMode(),
                 base.clientId(),
                 base.sessionId(),
-                base.baseAbilityDamage()
+                base.baseAbilityDamage(),
+                base.hitChance()
         );
     }
 }
