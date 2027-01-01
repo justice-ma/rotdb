@@ -32,6 +32,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Callable
 
+import requests
+
 from item_sets import fetch_sets
 from wiki_item_scraper import API as WIKI, USER_AGENT as WIKI_USER_AGENT, WikiClient
 
@@ -56,6 +58,19 @@ OLD_HELMET = re.compile(r"(slayer helmet|^(?:archer|berserker|dragon|farseer|war
 VERSION = re.compile(r"(\s*\([^)]*\))+$")
 
 Item = dict[str, Any]
+
+
+def live_items(api: str = API) -> list[Item]:
+    session = requests.Session()
+    session.headers["User-Agent"] = "rotdb-item-list/1.0"
+
+    def ask(numbers: list[int]) -> list[Item]:
+        answer = session.post(f"{api}/equipment/by-ids", json=numbers, timeout=30)
+        answer.raise_for_status()
+        time.sleep(0.2)
+        return answer.json()
+
+    return fetch_items(ask)
 
 
 def fetch_items(ask: Callable[[list[int]], list[Item]]) -> list[Item]:
@@ -186,23 +201,12 @@ def write(rows: list[Item], out: Path) -> None:
 
 
 def main() -> None:
-    import requests  # only needed here, so the tests run without it
-
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--api", default=API)
     parser.add_argument("--out", type=Path, default=OUT)
     parser.add_argument("--force", action="store_true", help=f"write even if over {MANY} items or sets disappear")
     args = parser.parse_args()
-    session = requests.Session()
-    session.headers["User-Agent"] = "rotdb-item-list/1.0"
-
-    def ask(numbers: list[int]) -> list[Item]:
-        answer = session.post(f"{args.api}/equipment/by-ids", json=numbers, timeout=30)
-        answer.raise_for_status()
-        time.sleep(0.2)
-        return answer.json()
-
-    items = fetch_items(ask)
+    items = live_items(args.api)
     rows = item_list(items)
     sets, problems = fetch_sets(rows, items, WikiClient(WIKI, WIKI_USER_AGENT, sleep_s=1))
     sets_out = args.out.with_name("item-sets.json")

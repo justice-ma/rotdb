@@ -2,8 +2,9 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from item_list import differences, fetch_items, item_list, levels_needed, looks_incomplete, write
+from item_list import differences, fetch_items, item_list, levels_needed, live_items, looks_incomplete, write
 
 
 def item(number, name, **fields):
@@ -175,6 +176,14 @@ class FetchTest(unittest.TestCase):
         live = {3: "Dark bow", 1900: "Abyssal whip"}
         found = fetch_items(lambda numbers: [{"id": n, "name": live[n]} for n in numbers if n in live])
         self.assertEqual([i["id"] for i in found], [3, 1900])
+
+    def test_items_are_asked_from_the_site(self):
+        site = mock.Mock(headers={})
+        site.post.side_effect = lambda url, json, timeout: mock.Mock(
+            **{"json.return_value": [item(n, "Adamant longsword + 1") for n in json if n == 166]})
+        with mock.patch("requests.Session", return_value=site), mock.patch("time.sleep"):
+            self.assertEqual([found["id"] for found in live_items("https://site")], [166])
+        self.assertEqual(site.post.call_args.args, ("https://site/equipment/by-ids",))
 
 
 class FileTest(unittest.TestCase):
