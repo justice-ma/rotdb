@@ -1,0 +1,53 @@
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  min-height: 68px;
+  padding: var(--space-3) var(--page-edge);
+  background: var(--page-bg);
+  box-shadow: 0 1px var(--line);
+}
+
+.top-bar h1 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.modes {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.modes button {
+  height: var(--control-height);
+  color: var(--text-muted);
+}
+
+.modes [aria-current] {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.modes :disabled {
+  color: var(--text-disabled);
+  cursor: default;
+}
+
+@media (max-width: 1330px) {
+  .top-bar {
+    column-gap: var(--space-4);
+  }
+}
+
+@media (max-width: 900px) {
+  .top-bar {
+    position: static;
+    min-height: 0;
+  }
+}

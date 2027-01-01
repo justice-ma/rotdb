@@ -1,0 +1,100 @@
+/* Shared by every part of the new calculator. Sizes that depend on the window change here. */
+:root {
+  color-scheme: dark;
+
+  --page-bg: #0c0d0f;
+  --text: #f4f5f6;
+  --text-muted: #9397a0;
+  --text-disabled: #6f747c;
+  --line: #ffffff14;
+
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --font: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --font-size: 15px;
+  --control-height: 40px;
+
+  --page-width: 1680px;
+  --gutter: 48px;
+  /* Keeps content centred once the window is wider than the page. */
+  --page-edge: max(var(--gutter), calc((100% - var(--page-width)) / 2));
+}
+
+@media (max-width: 1500px) {
+  :root {
+    --gutter: 32px;
+  }
+}
+
+@media (max-width: 1330px) {
+  :root {
+    --gutter: 24px;
+    --font-size: 14px;
+  }
+}
+
+@media (max-width: 900px) {
+  :root {
+    --font-size: 15px;
+  }
+}
+
+@media (max-width: 480px) {
+  :root {
+    --gutter: 12px;
+  }
+}
+
+@media (min-width: 2400px) and (min-height: 1100px) {
+  :root {
+    --page-width: 2080px;
+    --font-size: 17px;
+    --control-height: 44px;
+  }
+}
+
+/* Fingers need more room than a mouse. */
+@media (pointer: coarse) {
+  :root {
+    --control-height: 44px;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page-bg);
+  color: var(--text);
+  font: var(--font-size) / 1.4 var(--font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.003em;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+main {
+  padding: var(--space-6) var(--page-edge);
+}
