@@ -61,7 +61,8 @@ public class DamageBatchService {
                 }
             }
 
-            out.put(id, new AbilityCardResultDto(minCoeff, maxCoeff, min, max, avg, critMin, critMax, critAvg, nonCritMin, nonCritMax, nonCritAvg, hits));
+            out.put(id, new AbilityCardResultDto(minCoeff, maxCoeff, min, max, avg, critMin, critMax, critAvg, nonCritMin, nonCritMax, nonCritAvg, hits,
+                    result.getOptimalStacks()));
         }
 
         return out;

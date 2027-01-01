@@ -37,6 +37,8 @@ public class CalculationContext {
     private boolean zealotsEquipped;
     private boolean perfectEquilibriumSecondPass;
     private double hitChance;
+    /** The Perfect Equilibrium stacks that deal the most damage. Null when not asked for, or when every count deals the same. */
+    private Integer optimalStacks;
     private HitCapMode hitCapMode;
     private boolean targetFacingAway = true;
     /** The bolt effect that has triggered, or empty for none. Null until then, when every effect counts for its chance. */
@@ -181,6 +183,14 @@ public class CalculationContext {
 
     public void setSpellContext(SpellContext spellContext) {
         this.spellContext = spellContext;
+    }
+
+    public Integer getOptimalStacks() {
+        return optimalStacks;
+    }
+
+    public void setOptimalStacks(Integer optimalStacks) {
+        this.optimalStacks = optimalStacks;
     }
 
     public HitCapMode getHitCapMode() {

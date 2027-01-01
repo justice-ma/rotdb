@@ -8,9 +8,11 @@ public class DamageResult {
     private final List<HitResult> hit;
     private final DerivedStatsResult derivedStats;
     private final EffectiveStatsResult effectiveStats;
+    private final Integer optimalStacks;
     public DamageResult(int totalMinDamage, int totalMaxDamage, int totalAvgDamage, int totalMinCrit, int totalMaxCrit,
                         int totalAvgCrit, int totalMinNonCrit, int totalMaxNonCrit, int totalAvgNonCrit, int minCoeff,
-                        int maxCoeff, List<HitResult> hit, DerivedStatsResult derivedStats, EffectiveStatsResult effectiveStats) {
+                        int maxCoeff, List<HitResult> hit, DerivedStatsResult derivedStats, EffectiveStatsResult effectiveStats,
+                        Integer optimalStacks) {
         this.totalMinDamage = totalMinDamage;
         this.totalMaxDamage = totalMaxDamage;
         this.totalAvgDamage = totalAvgDamage;
@@ -25,6 +27,7 @@ public class DamageResult {
         this.hit = hit;
         this.derivedStats = derivedStats;
         this.effectiveStats = effectiveStats;
+        this.optimalStacks = optimalStacks;
     }
 
     public int getTotalMinDamage() {
@@ -81,5 +84,9 @@ public class DamageResult {
 
     public EffectiveStatsResult getEffectiveStats() {
         return effectiveStats;
+    }
+
+    public Integer getOptimalStacks() {
+        return optimalStacks;
     }
 }

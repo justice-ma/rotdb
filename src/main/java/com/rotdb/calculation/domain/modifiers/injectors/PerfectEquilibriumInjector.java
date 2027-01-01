@@ -19,6 +19,7 @@ import com.rotdb.calculation.domain.resolvers.abilityDamage.criticalStrike.CritR
 import com.rotdb.calculation.domain.resolvers.abilityDamage.criticalStrike.CritDamageRangeResolver;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static com.rotdb.shared.combat.domain.model.enums.HitType.*;
@@ -61,6 +62,14 @@ public class PerfectEquilibriumInjector implements Modifier {
 
         int baseDamage = context.getDamage().getBaseDamage();
         if (baseDamage <= 0) return;
+
+        if (context.getBuffs().has(BuffId.OPTIMALPERFECTEQUILIBRIUM)) {
+            // Every bolt outcome needs the same procs, so the first one decides for all
+            if (context.getOptimalStacks() == null) {
+                context.setOptimalStacks(optimalStacks(hits, isCrystalRain, thresh, baseDamage));
+            }
+            stacks = context.getOptimalStacks() == null ? 0 : context.getOptimalStacks();
+        }
 
         boolean crystalRainStackConsumed = false;
 
@@ -140,6 +149,27 @@ public class PerfectEquilibriumInjector implements Modifier {
                 }
             }
         }
+    }
+
+    /**
+     * The stacks whose procs deal the most damage together, the lowest on a tie. Null when every count deals the same.
+     * Each hit sets off a proc for exactly one count: with 4 needed, the 1st and 5th hit for 3 stacks, the 2nd and 6th for 2.
+     */
+    private static Integer optimalStacks(List<AbilityHitsContext> hits, boolean isCrystalRain, int thresh, int baseDamage) {
+        List<AbilityHitsContext> stackingHits = hits.stream().filter(hit -> !hit.isDot())
+                .limit(isCrystalRain ? 1 : hits.size()).toList();
+
+        long[] damage = new long[thresh];
+        for (int i = 0; i < stackingHits.size(); i++) {
+            AbilityHitsContext hit = stackingHits.get(i);
+            if (hit.getBolgMin() <= 0 || hit.getBolgMax() <= 0) continue;
+            // The middle of a proc's range is 14% ability damage and 35% of the hit. This is 200 times that, to stay exact.
+            damage[thresh - 1 - i % thresh] += 28L * baseDamage + 35L * (hit.getBolgMin() + hit.getBolgMax());
+        }
+
+        int best = 0;
+        for (int stacks = 1; stacks < thresh; stacks++) if (damage[stacks] > damage[best]) best = stacks;
+        return Arrays.stream(damage).distinct().count() == 1 ? null : best;
     }
 
     private int[] runProcPreCrit(CalculationContext context, int baseDamage, int triggerX) {

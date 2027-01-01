@@ -126,7 +126,8 @@ public final class CalculationEngine {
                 (int) (damage.getMaxPercent()),
                 hits,
                 mapDerivedStats(context.getSkills(), context.getEquipment(), context.getBuffs()),
-                context.getEffectiveStatsResult());
+                context.getEffectiveStatsResult(),
+                context.getOptimalStacks());
     }
 
     private DerivedStatsResult mapDerivedStats(SkillsContext skills, EquipmentModel equipment, BuffContext buffs) {
