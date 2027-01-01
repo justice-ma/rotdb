@@ -1,5 +1,5 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
-# Made by item_list.py
-frontend/public/data/items.json linguist-generated
-frontend/public/data/item-sets.json linguist-generated
+# Made by item_list.py, nicknames.py and item_pictures.py
+frontend/public/data/*.json linguist-generated
+frontend/public/data/pictures/* linguist-generated

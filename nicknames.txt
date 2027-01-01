@@ -1,0 +1,8 @@
+# Your own nicknames for the search. One line per name, nicknames after the colon, separated by commas:
+#
+#   Bow of the Last Guardian: bolg, last guardian bow
+#
+# The name has to be the full name of an item, ability, prayer, spell or perk. Capitals, hyphens and apostrophes don't
+# matter.
+# Your nicknames win: one you give here stops leading to whatever the wiki uses it for.
+# Run nicknames.py to use your changes. Lines starting with # are ignored.
