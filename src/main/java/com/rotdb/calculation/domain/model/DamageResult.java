@@ -9,10 +9,12 @@ public class DamageResult {
     private final DerivedStatsResult derivedStats;
     private final EffectiveStatsResult effectiveStats;
     private final Integer optimalStacks;
+    private final DamageFigures uncapped;
+    private final List<HitResult> uncappedHit;
     public DamageResult(int totalMinDamage, int totalMaxDamage, int totalAvgDamage, int totalMinCrit, int totalMaxCrit,
                         int totalAvgCrit, int totalMinNonCrit, int totalMaxNonCrit, int totalAvgNonCrit, int minCoeff,
                         int maxCoeff, List<HitResult> hit, DerivedStatsResult derivedStats, EffectiveStatsResult effectiveStats,
-                        Integer optimalStacks) {
+                        Integer optimalStacks, DamageFigures uncapped, List<HitResult> uncappedHit) {
         this.totalMinDamage = totalMinDamage;
         this.totalMaxDamage = totalMaxDamage;
         this.totalAvgDamage = totalAvgDamage;
@@ -28,6 +30,8 @@ public class DamageResult {
         this.derivedStats = derivedStats;
         this.effectiveStats = effectiveStats;
         this.optimalStacks = optimalStacks;
+        this.uncapped = uncapped;
+        this.uncappedHit = uncappedHit;
     }
 
     public int getTotalMinDamage() {
@@ -88,5 +92,15 @@ public class DamageResult {
 
     public Integer getOptimalStacks() {
         return optimalStacks;
+    }
+
+    /** The damage if there were no hit cap. Null when the cap takes nothing away. */
+    public DamageFigures getUncapped() {
+        return uncapped;
+    }
+
+    /** The same hits as getHit, in the same order, if there were no hit cap. */
+    public List<HitResult> getUncappedHit() {
+        return uncappedHit;
     }
 }

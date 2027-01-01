@@ -1,5 +1,6 @@
 package com.rotdb.calculation.domain.model.context;
 
+import com.rotdb.calculation.domain.model.DamageFigures;
 import com.rotdb.calculation.domain.model.DerivedStatsResult;
 import com.rotdb.calculation.domain.model.EffectiveStatsResult;
 import com.rotdb.shared.combat.domain.model.context.AbilityContext;
@@ -18,6 +19,7 @@ import com.rotdb.shared.combat.domain.model.player.SkillsContext;
 import com.rotdb.shared.combat.domain.model.player.SpellContext;
 
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 
 public class CalculationContext {
@@ -40,6 +42,9 @@ public class CalculationContext {
     /** The Perfect Equilibrium stacks that deal the most damage. Null when not asked for, or when every count deals the same. */
     private Integer optimalStacks;
     private HitCapMode hitCapMode;
+    /** The damage and the hits if there were no hit cap. Null when the cap takes nothing away. */
+    private DamageFigures uncapped;
+    private List<AbilityHitsContext> uncappedHits;
     private boolean targetFacingAway = true;
     /** The bolt effect that has triggered, or empty for none. Null until then, when every effect counts for its chance. */
     private Map<Effect, Double> boltProcs;
@@ -223,5 +228,21 @@ public class CalculationContext {
 
     public void setDerivedStatsResult(DerivedStatsResult derivedStatsResult) {
         this.derivedStatsResult = derivedStatsResult;
+    }
+
+    public DamageFigures getUncapped() {
+        return uncapped;
+    }
+
+    public void setUncapped(DamageFigures uncapped) {
+        this.uncapped = uncapped;
+    }
+
+    public List<AbilityHitsContext> getUncappedHits() {
+        return uncappedHits;
+    }
+
+    public void setUncappedHits(List<AbilityHitsContext> uncappedHits) {
+        this.uncappedHits = uncappedHits;
     }
 }

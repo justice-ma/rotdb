@@ -1,5 +1,7 @@
 package com.rotdb.calculation.api.dto;
 
+import com.rotdb.calculation.domain.model.DamageFigures;
+
 public record AbilityCardResultDto(
         double minCoeff,
         double maxCoeff,
@@ -13,5 +15,6 @@ public record AbilityCardResultDto(
         double nonCritMax,
         double nonCritAvg,
         int hits,
-        Integer optimalStacks
+        Integer optimalStacks,
+        DamageFigures uncapped
 ) {}

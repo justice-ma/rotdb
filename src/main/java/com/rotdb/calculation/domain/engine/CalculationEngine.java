@@ -91,9 +91,29 @@ public final class CalculationEngine {
 
     public DamageResult mapToResult(CalculationContext context) {
         DamageContext damage = context.getDamage();
-        List<AbilityHitsContext> abilityHits = context.getAbility().getHits();
 
-        List<HitResult> hits = IntStream.range(0, abilityHits.size())
+        return new DamageResult(
+                damage.getCurrentMin(),
+                damage.getCurrentMax(),
+                damage.getCurrentDamage(),
+                damage.getCritMin(),
+                damage.getCritMax(),
+                damage.getCritDamage(),
+                damage.getNonCritMin(),
+                damage.getNonCritMax(),
+                damage.getNonCritDamage(),
+                (int) (damage.getMinPercent()),
+                (int) (damage.getMaxPercent()),
+                mapHits(context.getAbility().getHits()),
+                mapDerivedStats(context.getSkills(), context.getEquipment(), context.getBuffs()),
+                context.getEffectiveStatsResult(),
+                context.getOptimalStacks(),
+                context.getUncapped(),
+                context.getUncappedHits() == null ? null : mapHits(context.getUncappedHits()));
+    }
+
+    private static List<HitResult> mapHits(List<AbilityHitsContext> abilityHits) {
+        return IntStream.range(0, abilityHits.size())
                 .mapToObj(i -> {
                     var h = abilityHits.get(i);
                     return new HitResult(
@@ -111,23 +131,6 @@ public final class CalculationEngine {
                     );
                 })
                 .toList();
-
-        return new DamageResult(
-                damage.getCurrentMin(),
-                damage.getCurrentMax(),
-                damage.getCurrentDamage(),
-                damage.getCritMin(),
-                damage.getCritMax(),
-                damage.getCritDamage(),
-                damage.getNonCritMin(),
-                damage.getNonCritMax(),
-                damage.getNonCritDamage(),
-                (int) (damage.getMinPercent()),
-                (int) (damage.getMaxPercent()),
-                hits,
-                mapDerivedStats(context.getSkills(), context.getEquipment(), context.getBuffs()),
-                context.getEffectiveStatsResult(),
-                context.getOptimalStacks());
     }
 
     private DerivedStatsResult mapDerivedStats(SkillsContext skills, EquipmentModel equipment, BuffContext buffs) {

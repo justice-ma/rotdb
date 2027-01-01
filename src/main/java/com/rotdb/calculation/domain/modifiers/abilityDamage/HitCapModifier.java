@@ -5,6 +5,8 @@ import com.rotdb.calculation.domain.model.context.CalculationContext;
 import com.rotdb.calculation.domain.modifiers.Modifier;
 import com.rotdb.shared.combat.domain.model.enums.HitCapMode;
 
+import java.util.List;
+
 /**
  * Lowers hits that are above the hit cap. The game rolls a hit's damage first and only lowers the rolls above the cap, so
  * ordinary hits and critical strikes are capped before they are mixed into the overall damage.
@@ -15,12 +17,22 @@ public class HitCapModifier implements Modifier {
 
     @Override
     public void apply(CalculationContext context) {
-        int hitCap = context.getHitCapMode() == HitCapMode.CAP_30000 ? 30_000 :
-                context.getHitCapMode() == HitCapMode.CAP_32500 ? 32_500 : Integer.MAX_VALUE;
+        int hitCap = hitCap(context);
+        for (AbilityHitsContext hit : context.getAbility().getHits()) if (isAbove(hit, hitCap)) cap(hit, hitCap);
+    }
 
-        for (AbilityHitsContext hit : context.getAbility().getHits()) {
-            if (hit.getCritMax() > hitCap || hit.getNonCritMax() > hitCap) cap(hit, hitCap);
-        }
+    /** Whether the cap lowers any of these hits. */
+    public static boolean lowersAny(CalculationContext context, List<AbilityHitsContext> hits) {
+        return hits.stream().anyMatch(hit -> isAbove(hit, hitCap(context)));
+    }
+
+    private static int hitCap(CalculationContext context) {
+        return context.getHitCapMode() == HitCapMode.CAP_30000 ? 30_000 :
+                context.getHitCapMode() == HitCapMode.CAP_32500 ? 32_500 : Integer.MAX_VALUE;
+    }
+
+    private static boolean isAbove(AbilityHitsContext hit, int hitCap) {
+        return hit.getCritMax() > hitCap || hit.getNonCritMax() > hitCap;
     }
 
     private static void cap(AbilityHitsContext hit, int hitCap) {
