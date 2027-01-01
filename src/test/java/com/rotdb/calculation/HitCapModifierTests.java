@@ -1,18 +1,36 @@
 package com.rotdb.calculation;
 
+import com.rotdb.calculation.domain.engine.CalculationEngine;
+import com.rotdb.calculation.domain.model.DamageFigures;
+import com.rotdb.calculation.domain.model.DamageRequest;
+import com.rotdb.calculation.domain.model.DamageResult;
 import com.rotdb.calculation.domain.model.context.CalculationContext;
 import com.rotdb.calculation.domain.modifiers.abilityDamage.HitCapModifier;
 import com.rotdb.shared.ability.AbilityId;
 import com.rotdb.shared.ability.AbilityProvider;
 import com.rotdb.shared.combat.domain.model.context.AbilityHitsContext;
+import com.rotdb.shared.combat.domain.model.enums.BuffId;
+import com.rotdb.shared.combat.domain.model.enums.Effect;
 import com.rotdb.shared.combat.domain.model.enums.HitCapMode;
+import com.rotdb.shared.combat.domain.model.enums.Slots;
+import com.rotdb.shared.combat.domain.model.enums.WeaponStyle;
+import com.rotdb.shared.combat.domain.model.player.SpellContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 /**
  * Checks the limit on the damage of a single hit.
@@ -26,6 +44,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * expected here are worked out from the rolls: capping the average instead would overlook the rolls that lose damage.
  */
 class HitCapModifierTests {
+    private static final Consumer<CalculationContext> NOTHING = state -> {};
 
     @ParameterizedTest(name = "{0}: {1}")
     @CsvSource({"CAP_30000, 30000", "CAP_32500, 32500", "UNCAPPED, 60000"})
@@ -143,6 +162,116 @@ class HitCapModifierTests {
 
         assertEquals(26_400, hit.getCurrentMin(), 1);
         assertEquals(28_200, hit.getCurrentMax(), 1);
+    }
+
+    /** Overpower deals 520-570% ability damage in a single hit, so 52,000 to 57,000 here. */
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"CAP_30000, 30000", "CAP_32500, 32500"})
+    void theDamageWithoutTheCapComesAlong(HitCapMode mode, int cap) {
+        DamageResult result = calculate(AbilityId.OVERPOWER, 10_000, mode, NOTHING);
+
+        assertEquals(List.of(cap, cap), List.of(result.getTotalMinNonCrit(), result.getTotalMaxNonCrit()));
+        assertEquals(52_000, result.getUncapped().nonCritMin(), 1);
+        assertEquals(54_500, result.getUncapped().nonCritAvg(), 1);
+        assertEquals(57_000, result.getUncapped().nonCritMax(), 1);
+    }
+
+    /** At 5,000 ability damage, ordinary hits deal 26,000 to 28,500. Only critical strikes, 50% stronger, pass the cap. */
+    @Test
+    void onlyCriticalStrikesCanLoseDamage() {
+        DamageResult result = calculate(AbilityId.OVERPOWER, 5_000, HitCapMode.CAP_30000, NOTHING);
+
+        assertEquals(result.getTotalAvgNonCrit(), result.getUncapped().nonCritAvg());
+        assertEquals(30_000, result.getTotalMinCrit());
+        assertEquals(39_000, result.getUncapped().critMin(), 1);
+        assertEquals(42_750, result.getUncapped().critMax(), 1);
+    }
+
+    /** Shadowfall's first two hits deal at most 105% ability damage, and its last one at least 255%. */
+    @Test
+    void onlyHitsAboveTheCapDiffer() {
+        DamageResult result = calculate(AbilityId.SHADOWFALL, 15_000, HitCapMode.CAP_30000, NOTHING);
+
+        assertThat(result.getUncappedHit().subList(0, 2)).usingRecursiveComparison().isEqualTo(result.getHit().subList(0, 2));
+        assertEquals(30_000, result.getHit().get(2).getHitMinNonCrit());
+        assertEquals(38_250, result.getUncappedHit().get(2).getHitMinNonCrit(), 1);
+    }
+
+    /** At 3,700 ability damage, the highest critical strike is 31,635, so only the lower cap takes something away. */
+    @ParameterizedTest(name = "{0} at {1} ability damage: {2}")
+    @CsvSource({"CAP_30000, 3700, true", "CAP_32500, 3700, false", "CAP_30000, 1000, false", "UNCAPPED, 10000, false"})
+    void isEmptyWhenTheCapTakesNothingAway(HitCapMode mode, int abilityDamage, boolean losesDamage) {
+        DamageResult result = calculate(AbilityId.OVERPOWER, abilityDamage, mode, NOTHING);
+
+        if (losesDamage) assertNotNull(result.getUncapped());
+        else assertNull(result.getUncapped());
+        assertEquals(losesDamage, result.getUncappedHit() != null);
+    }
+
+    /** Some steps after the cap change the hits again, and they have to do the same without it. */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource
+    void equalsACalculationWithoutACap(String name, AbilityId ability, int abilityDamage, Consumer<CalculationContext> setup) {
+        DamageResult capped = calculate(ability, abilityDamage, HitCapMode.CAP_30000, setup);
+        DamageResult without = calculate(ability, abilityDamage, HitCapMode.UNCAPPED, setup);
+
+        assertTrue(capped.getTotalAvgDamage() < without.getTotalAvgDamage());
+        assertEquals(totals(without), capped.getUncapped());
+        assertThat(capped.getUncappedHit()).usingRecursiveComparison().isEqualTo(without.getHit());
+    }
+
+    private static Stream<Arguments> equalsACalculationWithoutACap() {
+        return Stream.of(
+                arguments("Only a ruby bolt effect is above the cap", AbilityId.RANGEDAUTO, 10_000, bolts(Effect.RUBYE)),
+                arguments("Dragonfire", AbilityId.RANGEDAUTO, 30_000, bolts(Effect.DRAGONSTONEE)),
+                arguments("Arrows that can miss", AbilityId.CRYSTALRAIN, 25_000, (Consumer<CalculationContext>) state -> state.getTarget().setSize(3)),
+                arguments("Instability", AbilityId.SMOKETENDRILS, 40_000, buff(BuffId.INSTABILITY)),
+                arguments("Split Soul", AbilityId.SNIPE, 20_000, buff(BuffId.SPLITSOUL)),
+                arguments("Splintering arrows", AbilityId.SNIPE, 20_000, (Consumer<CalculationContext>) state -> {
+                    state.getEquipment().getMainhand().setStyle(WeaponStyle.ARROW);
+                    state.getEquipment().getAmmo().getEffect().add(Effect.SPLINTERING);
+                }));
+    }
+
+    private static Consumer<CalculationContext> buff(BuffId buff) {
+        return state -> state.getBuffs().getBuffSet().add(buff);
+    }
+
+    /** Enchanted bolts with a chance of 10%. */
+    private static Consumer<CalculationContext> bolts(Effect effect) {
+        return state -> {
+            state.getEquipment().getMainhand().setStyle(WeaponStyle.BOLT);
+            state.getEquipment().getAmmo().getEffect().add(effect);
+            state.getBuffs().getBuffStacks().put(BuffId.BOLTPROCCHANCE, 10);
+        };
+    }
+
+    private static DamageFigures totals(DamageResult result) {
+        return new DamageFigures(
+                result.getTotalMinDamage(), result.getTotalMaxDamage(), result.getTotalAvgDamage(),
+                result.getTotalMinCrit(), result.getTotalMaxCrit(), result.getTotalAvgCrit(),
+                result.getTotalMinNonCrit(), result.getTotalMaxNonCrit(), result.getTotalAvgNonCrit());
+    }
+
+    private static DamageResult calculate(AbilityId ability, int abilityDamage, HitCapMode mode, Consumer<CalculationContext> setup) {
+        CalculationContext state = BaseCombatState.baseState();
+        state.getEquipment().getMainhand().setClazz(ability.getStyle());
+        state.getEquipment().getMainhand().setSlot(Slots.TWOHANDED);
+        setup.accept(state);
+
+        DamageRequest request = new DamageRequest();
+        request.setAbilityId(ability);
+        request.setBaseAbilityDamage(abilityDamage);
+        request.setHitCapMode(mode);
+        request.setEquipment(state.getEquipment());
+        request.setBuffs(state.getBuffs());
+        request.setTarget(state.getTarget());
+        request.setSkills(state.getSkills());
+        request.setPerks(state.getPerks());
+        request.setFamiliar(state.getFamiliar());
+        request.setSelectedPrayers(state.getPrayer());
+        request.setSpell(new SpellContext());
+        return new CalculationEngine().calculateAbilityDamageFromBaseAbilityDamage(request);
     }
 
     private static AbilityHitsContext capped(HitCapMode mode, AbilityHitsContext hit) {

@@ -1,5 +1,6 @@
 package com.rotdb.calculation.domain.engine;
 import com.rotdb.calculation.domain.modifiers.injectors.SplinteringInjector;
+import com.rotdb.calculation.domain.model.DamageFigures;
 import com.rotdb.calculation.domain.model.context.CalculationContext;
 import com.rotdb.calculation.domain.modifiers.abilityDamage.*;
 import com.rotdb.calculation.domain.modifiers.hitChance.HitChanceModifier;
@@ -18,6 +19,8 @@ import java.util.Map;
 public final class PostCriticalPipeline {
     private final List<Modifier> stepsBeforeBolts;
     private final List<Modifier> stepsFromBolts;
+    private final Modifier hitCap = new HitCapModifier();
+    private final Modifier crystalRainArrows = new CrystalRainArrowsModifier();
     private final Modifier splintering = new SplinteringInjector();
     private final Modifier aggregation = new AggregationModifier();
 
@@ -42,15 +45,33 @@ public final class PostCriticalPipeline {
                 new NpcModifier(),
                 new SplitSoulInjector(),
                 new PostHauntedModifier(),
-                new DragonfireInjector(),
-                new HitCapModifier(),
-                new CrystalRainArrowsModifier()
+                new DragonfireInjector()
         );
     }
 
     public void run(CalculationContext context) {
         for (Modifier step : stepsBeforeBolts) step.apply(context);
-        applyEveryBoltOutcome(context);
+        List<BoltProcMixer.Outcome> outcomes = everyBoltOutcome(context);
+
+        // The damage without the cap, if it lowers anything. Worked out first, so the context ends with the real damage
+        if (outcomes.stream().anyMatch(outcome -> HitCapModifier.lowersAny(context, outcome.hits()))) {
+            finish(context, outcomes, false);
+            context.setUncapped(DamageFigures.of(context.getDamage()));
+            context.setUncappedHits(context.getAbility().getHits());
+        }
+        finish(context, outcomes, true);
+    }
+
+    /** The steps from the hit cap on, with the cap or without it. The outcomes themselves stay as they are. */
+    private void finish(CalculationContext context, List<BoltProcMixer.Outcome> outcomes, boolean capped) {
+        List<BoltProcMixer.Outcome> finished = new ArrayList<>();
+        for (BoltProcMixer.Outcome outcome : outcomes) {
+            context.getAbility().setHits(copy(outcome.hits()));
+            if (capped) hitCap.apply(context);
+            crystalRainArrows.apply(context);
+            finished.add(new BoltProcMixer.Outcome(context.getAbility().getHits(), outcome.chance()));
+        }
+        context.getAbility().setHits(BoltProcMixer.mix(finished));
         splintering.apply(context);
         aggregation.apply(context);
     }
@@ -59,7 +80,7 @@ public final class PostCriticalPipeline {
      * A hit triggers one bolt effect or none. Later steps, such as the hit cap and Split Soul, treat a large hit
      * differently, so each outcome goes through them before they are mixed by their chances.
      */
-    private void applyEveryBoltOutcome(CalculationContext context) {
+    private List<BoltProcMixer.Outcome> everyBoltOutcome(CalculationContext context) {
         List<AbilityHitsContext> hits = context.getAbility().getHits();
         List<BoltProcMixer.Outcome> outcomes = new ArrayList<>();
         double nothing = 1;
@@ -73,14 +94,18 @@ public final class PostCriticalPipeline {
         if (nothing > 1e-9) outcomes.add(applyOutcome(context, hits, Map.of(), nothing));
 
         context.setBoltProcs(null);
-        context.getAbility().setHits(BoltProcMixer.mix(outcomes));
+        return outcomes;
     }
 
     private BoltProcMixer.Outcome applyOutcome(CalculationContext context, List<AbilityHitsContext> hits,
                                                Map<Effect, Double> procs, double chance) {
-        context.getAbility().setHits(new ArrayList<>(hits.stream().map(AbilityHitsContext::copy).toList()));
+        context.getAbility().setHits(copy(hits));
         context.setBoltProcs(procs);
         for (Modifier step : stepsFromBolts) step.apply(context);
         return new BoltProcMixer.Outcome(context.getAbility().getHits(), chance);
+    }
+
+    private static List<AbilityHitsContext> copy(List<AbilityHitsContext> hits) {
+        return new ArrayList<>(hits.stream().map(AbilityHitsContext::copy).toList());
     }
 }

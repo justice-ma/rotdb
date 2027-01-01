@@ -101,6 +101,23 @@ class DamageControllerTest {
                  "selectedPrayers": [], "perks": {"selectedPerks": {}}}""".formatted(bow, buffs, stacks);
     }
 
+    /** The hat is far stronger than any real one, so that the basic attack passes the hit cap. */
+    @Test
+    void theDamageWithoutTheHitCapIsSent() throws Exception {
+        long strongHat = addItem("Test strong hat", "HEAD", 50_000, "{}");
+        String capped = request("equipment_only").replace("\"headId\": " + hat, "\"headId\": " + strongHat)
+                .replace("GREATERCONCENTRATEDBLAST", "MAGICAUTO");
+        int expected = averageDamage("/damage/calculate", capped.replaceFirst("\\{", "{\"hitCapMode\": \"UNCAPPED\","));
+
+        String single = send("/damage/calculate", capped);
+        String batch = send("/damage/calculate/batch", "{\"base\": %s, \"abilityIds\": [\"MAGICAUTO\"]}".formatted(capped));
+
+        assertTrue(JsonPath.<Integer>read(single, "$.totalAvgDamage") < expected);
+        assertEquals(expected, JsonPath.<Integer>read(single, "$.uncapped.avg"));
+        assertEquals(expected, JsonPath.<Integer>read(single, "$.uncappedHit[0].hitAvgDamage"));
+        assertEquals(JsonPath.<Object>read(single, "$.uncapped"), JsonPath.<Object>read(batch, "$.MAGICAUTO.uncapped"));
+    }
+
     /** The plugin sends the game's own item IDs and the ability damage it reads in game. */
     @Test
     void officialItemIdsAreFound() throws Exception {
