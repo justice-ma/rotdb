@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
 Live site -> frontend/public/data/items.json, the list the new calculator page searches.
+RuneScape Wiki -> item-sets.json beside it: which of those items are worn together. See item_sets.py.
 
 It asks the live site, so the item numbers are the ones the live calculator knows. Local database copies have drifted:
 the same number can be another item there. Run it again after items were added or changed on the live site, and read the
@@ -20,7 +21,7 @@ Run:
   .venv/bin/python item_list.py
 
 Test:
-  .venv/bin/python -m unittest test_item_list
+  .venv/bin/python -m unittest test_item_list test_item_sets
 """
 
 import argparse
@@ -31,11 +32,14 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Callable
 
+from item_sets import fetch_sets
+from wiki_item_scraper import API as WIKI, USER_AGENT as WIKI_USER_AGENT, WikiClient
+
 API = "https://api.rotdb.com"
 OUT = Path(__file__).parent / "frontend/public/data/items.json"
 BLOCK = 500
 EMPTY_BLOCKS = 4  # item numbers have gaps, so one empty block isn't the end
-MANY = 50  # when more items than this disappear, the site probably gave an incomplete answer
+MANY = 50  # when more items or sets than this disappear, the answers were probably incomplete
 
 SKILLS = ("attack", "strength", "defence", "ranged", "magic", "necromancy")
 BONUSES = ("strength", "ranged", "magic", "necromancy")
@@ -161,12 +165,21 @@ def differences(before: list[Item], after: list[Item]) -> dict[str, list[str]]:
             "Changed": sorted(name for name in old.keys() & new.keys() if old[name] != new[name])}
 
 
+def named_by_items(sets: list[Item]) -> list[Item]:
+    """Two sets can share a name, such as the ones with platelegs and with a plateskirt."""
+    return [{"name": ", ".join(found["items"]), "set": found.get("name")} for found in sets]
+
+
 def looks_incomplete(changes: dict[str, list[str]]) -> bool:
     return len(changes["Gone"]) > MANY
 
 
+def read(path: Path) -> list[Item]:
+    return json.loads(path.read_text("utf-8")) if path.exists() else []
+
+
 def write(rows: list[Item], out: Path) -> None:
-    """One item per line, so a git diff shows which items changed."""
+    """One item or set per line, so a git diff shows which ones changed."""
     lines = ",\n".join(json.dumps(row, ensure_ascii=False, separators=(",", ":")) for row in rows)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(f"[\n{lines}\n]\n", encoding="utf-8")
@@ -178,7 +191,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--api", default=API)
     parser.add_argument("--out", type=Path, default=OUT)
-    parser.add_argument("--force", action="store_true", help=f"write the list even if over {MANY} items disappear")
+    parser.add_argument("--force", action="store_true", help=f"write even if over {MANY} items or sets disappear")
     args = parser.parse_args()
     session = requests.Session()
     session.headers["User-Agent"] = "rotdb-item-list/1.0"
@@ -189,15 +202,21 @@ def main() -> None:
         time.sleep(0.2)
         return answer.json()
 
-    rows = item_list(fetch_items(ask))
-    before = json.loads(args.out.read_text("utf-8")) if args.out.exists() else []
-    changes = differences(before, rows)
-    for what, names in changes.items():
-        print(f"{what}: {len(names)}", *names[:40], sep="\n  ")
-    if looks_incomplete(changes) and not args.force:
-        raise SystemExit("Nothing written: too many items disappeared. Use --force if that's right.")
+    items = fetch_items(ask)
+    rows = item_list(items)
+    sets, problems = fetch_sets(rows, items, WikiClient(WIKI, WIKI_USER_AGENT, sleep_s=1))
+    sets_out = args.out.with_name("item-sets.json")
+    changes = {"items": differences(read(args.out), rows),
+               "sets and pairs": differences(named_by_items(read(sets_out)), named_by_items(sets))}
+    print(f"Check on the wiki: {len(problems)}", *problems, sep="\n  ")
+    for kind, change in changes.items():
+        for what, names in change.items():
+            print(f"{what} {kind}: {len(names)}", *names[:40], sep="\n  ")
+    if any(looks_incomplete(change) for change in changes.values()) and not args.force:
+        raise SystemExit("Nothing written: too much disappeared. Use --force if that's right.")
     write(rows, args.out)
-    print(f"{len(rows)} items in {args.out}")
+    write(sets, sets_out)
+    print(f"{len(rows)} items, {len(sets)} sets and pairs in {args.out.parent}")
 
 
 if __name__ == "__main__":
