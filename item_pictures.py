@@ -65,15 +65,15 @@ def best_picture(item: Item, entries: list[Entry]) -> str | None:
     """The one named like the item. Otherwise the first one that isn't in a worse state."""
     name = item["name"].lower()
 
-    def picture(entry: Entry) -> str:
+    def file_of(entry: Entry) -> str:
         files = [re.sub("^file:", "", file, flags=re.I) for file in entry["image"]]
         return files[-1 if item["slot"] == "AMMO" else 0]  # ammo has a picture per stack size, the full one last
 
     def order(entry: Entry) -> tuple[bool, bool]:
-        file_name = picture(entry).rsplit(".", 1)[0]
+        file_name = file_of(entry).rsplit(".", 1)[0]
         return file_name.lower() != name, bool(WORSE.search(file_name))
 
-    return picture(min(entries, key=order)) if entries else None
+    return file_of(min(entries, key=order)) if entries else None
 
 
 def address(picture: str) -> str:
