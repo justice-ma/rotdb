@@ -40,20 +40,21 @@ WORSE = re.compile(r"\((?:damaged|b)\)| (?:0|20|40|60|80)$", re.I)
 Entry = dict[str, Any]  # one version of an item in the wiki's own item list
 
 
-def best_pictures(items: list[Item], entries: list[Entry], moved: dict[str, str]) -> tuple[dict[int, str], list[str]]:
+def best_pictures(items: list[Item], entries: list[Entry],
+                  new_titles: dict[str, str]) -> tuple[dict[int, str], list[str]]:
     """The picture file of each item number, and the names of items that have none."""
     pages = defaultdict(list)
     for entry in entries:
         if entry.get("image"):
             pages[entry["page_name"].lower()].append(entry)
-    found = {item["id"]: best_picture(item, entries_of(item["title"], pages, moved)) for item in items}
+    found = {item["id"]: best_picture(item, entries_of(item["title"], pages, new_titles)) for item in items}
     return ({number: picture for number, picture in found.items() if picture},
             [item["name"] for item in items if not found[item["id"]]])
 
 
-def entries_of(title: str, pages: dict[str, list[Entry]], moved: dict[str, str]) -> list[Entry]:
+def entries_of(title: str, pages: dict[str, list[Entry]], new_titles: dict[str, str]) -> list[Entry]:
     """The page may have another name now, or be split in looks: Goliath gloves -> Goliath gloves (black)"""
-    for page in (title, moved.get(title, "")):
+    for page in (title, new_titles.get(title, "")):
         if page.lower() in pages:
             return pages[page.lower()]
     split = sorted(page for page in pages if page.startswith(f"{title.lower()} ("))
@@ -114,9 +115,9 @@ def main() -> None:
     wiki = WikiClient(WIKI, USER_AGENT, sleep_s=1)
     entries = wiki.bucket("infobox_item", ["page_name", "image", "page_name_sub"], "page_name_sub")
     pages = {entry["page_name"] for entry in entries}
-    moved: dict[str, str] = {}
+    new_titles: dict[str, str] = {}
     for titles in chunks(sorted({item["title"] for item in items} - pages), WIKITEXT_BATCH):
-        moved.update({old: new for old, new in wiki.redirect_targets(titles).items() if new})
+        new_titles.update({old: new for old, new in wiki.redirect_targets(titles).items() if new})
 
     def get(url: str) -> bytes:
         time.sleep(PAUSE)
@@ -124,7 +125,7 @@ def main() -> None:
         answer.raise_for_status()
         return answer.content
 
-    pictures, without = best_pictures(items, entries, moved)
+    pictures, without = best_pictures(items, entries, new_titles)
     print(f"Without a picture: {len(without)}", *without, sep="\n  ")
     problems = download(pictures, PICTURES, get)
     print(f"Not saved: {len(problems)}", *problems, sep="\n  ")

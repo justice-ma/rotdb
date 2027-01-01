@@ -23,9 +23,9 @@ def png(width, height):
     return data.getvalue()
 
 
-def chosen(name, *entries, title=None, slot="HEAD", moved=()):
+def chosen(name, *entries, title=None, slot="HEAD", new_titles=()):
     """The picture that the script takes for one item, or None."""
-    found, _ = best_pictures([item(1, name, title=title or name, slot=slot)], list(entries), dict(moved))
+    found, _ = best_pictures([item(1, name, title=title or name, slot=slot)], list(entries), dict(new_titles))
     return found.get(1)
 
 
@@ -61,7 +61,7 @@ class ChoiceTest(unittest.TestCase):
 
     def test_renamed_page_is_followed(self):
         longbow = entry("Elder longbow", "Elder longbow")
-        self.assertEqual(chosen("Elder shieldbow", longbow, moved={"Elder shieldbow": "Elder longbow"}),
+        self.assertEqual(chosen("Elder shieldbow", longbow, new_titles={"Elder shieldbow": "Elder longbow"}),
                          "Elder longbow.png")
 
     def test_item_without_a_page_takes_the_first_of_its_looks(self):
