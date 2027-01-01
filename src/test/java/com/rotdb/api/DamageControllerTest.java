@@ -18,8 +18,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Checks that damage requests reach the calculator with their equipment, prayers and potions. The damage itself is checked in
- * the calculation tests. The items are added for each test and rolled back, so the tests also work on an empty database.
+ * Checks that damage requests reach the calculator with their equipment, prayers, potions and hit chance. The damage itself is
+ * checked in the calculation tests. The items are added for each test and rolled back, so the tests also work on an empty database.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -59,6 +59,22 @@ class DamageControllerTest {
         assertTrue(averageDamage("/damage/calculate", request("equipment_only")) > baseline);
     }
 
+    /** Hits can each be a point off, because they are rounded down. */
+    @Test
+    void aTypedHitChanceScalesDamage() throws Exception {
+        int full = averageDamage("/damage/calculate", requestWithHitChance("null"));
+
+        assertEquals(full / 2.0, averageDamage("/damage/calculate", requestWithHitChance("50")), 5);
+        assertEquals(full, averageDamage("/damage/calculate", requestWithHitChance("150")));
+        assertEquals(0, averageDamage("/damage/calculate", requestWithHitChance("-5")));
+    }
+
+    /** Each ability in a batch gets its own copy of the request. */
+    @Test
+    void aBatchKeepsTheTypedHitChance() throws Exception {
+        assertEquals(batchDamage(requestWithHitChance("null")) / 2, batchDamage(requestWithHitChance("50")), 5);
+    }
+
     /** The plugin sends the game's own item IDs and the ability damage it reads in game. */
     @Test
     void officialItemIdsAreFound() throws Exception {
@@ -85,10 +101,23 @@ class DamageControllerTest {
                 .replace("\"headId\": 5266", "\"headId\": " + hat);
     }
 
+    /** Without a target, every hit lands unless a hit chance is typed. */
+    private String requestWithHitChance(String percent) {
+        return request("baseline").replace("\"targetTitle\": \"Arch-Glacor\"", "\"hitChance\": " + percent);
+    }
+
     private int averageDamage(String url, String request) throws Exception {
-        String result = mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(request))
+        return JsonPath.read(send(url, request), "$.totalAvgDamage");
+    }
+
+    private double batchDamage(String request) throws Exception {
+        String batch = "{\"base\": %s, \"abilityIds\": [\"MAGICAUTO\"]}".formatted(request);
+        return JsonPath.read(send("/damage/calculate/batch", batch), "$.MAGICAUTO.avg");
+    }
+
+    private String send(String url, String request) throws Exception {
+        return mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(request))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        return JsonPath.read(result, "$.totalAvgDamage");
     }
 
     private long addItem(String title, String slot, double magicBonus, String effects) {
