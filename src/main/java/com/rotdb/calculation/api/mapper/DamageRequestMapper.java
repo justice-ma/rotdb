@@ -12,6 +12,7 @@ import com.rotdb.shared.combat.domain.model.equipment.PerkContext;
 import com.rotdb.shared.combat.domain.model.player.*;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Component
@@ -53,7 +54,27 @@ public final class DamageRequestMapper {
     }
 
     public DamageRequest from(DamageCalcRequestDto request, EquipmentIdSource equipmentIdSource) {
-        EquipmentModel equipment = equipmentContextMapper.from(request.equipment(), equipmentIdSource);
+        return from(request, equipmentContextMapper.from(request.equipment(), equipmentIdSource));
+    }
+
+    /**
+     * The same request once for every whole percent of the target's life, from 100 down to 1. Each gets its own buffs, because a
+     * calculation uses up Greater Fury. The equipment is shared, so that it's read from the database only once. Finish this list
+     * before calculating: a calculation stores the combat style on the equipment, and a named target's affinity depends on it.
+     */
+    public List<DamageRequest> atEveryTargetLife(DamageCalcRequestDto request) {
+        EquipmentModel equipment = equipmentContextMapper.from(request.equipment(), EquipmentIdSource.INTERNAL);
+        List<DamageRequest> requests = new ArrayList<>();
+        for (int percent = 100; percent >= 1; percent--) {
+            DamageRequest atPercent = from(request, equipment);
+            atPercent.getTarget().setMaxHp(100);
+            atPercent.getTarget().setCurrentHp(percent);
+            requests.add(atPercent);
+        }
+        return requests;
+    }
+
+    private DamageRequest from(DamageCalcRequestDto request, EquipmentModel equipment) {
         BuffContext buffs = buffContextMapper.from(request.buffs());
         SkillsContext skills = skillsContextMapper.from(request.skills(), buffs);
         List<PotionContext> potion = potionContextMapper.from(request.potions());

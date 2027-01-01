@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -41,6 +42,15 @@ public class DamageController {
         DamageRequest internal = mapper.fromInternalEquipmentIds(request);
         heartbeatService.recordCalculationActivity(request.clientId(), request.sessionId());
         return engine.calculateAbilityDamageFromStart(internal);
+    }
+
+    /** One ability's damage at every whole percent of the target's life, from 100 down to 1. */
+    @PostMapping("/calculate/by-target-life")
+    public List<DamageFigures> calculateByTargetLife(@RequestBody DamageCalcRequestDto request) {
+        return mapper.atEveryTargetLife(request).stream()
+                .map(engine::calculateAbilityDamageFromStart)
+                .map(DamageFigures::of)
+                .toList();
     }
 
     @PostMapping("/derived-stats")

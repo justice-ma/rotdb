@@ -4,6 +4,8 @@ import com.jayway.jsonpath.JsonPath;
 import com.rotdb.TestFiles;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -11,6 +13,9 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -118,6 +123,45 @@ class DamageControllerTest {
         assertEquals(JsonPath.<Object>read(single, "$.uncapped"), JsonPath.<Object>read(batch, "$.MAGICAUTO.uncapped"));
     }
 
+    /** From full life down to 1%. A Ripper Demon adds 5% of the life the target is missing, as the wiki says. */
+    @Test
+    void everyPercentOfTheTargetsLifeIsSent() throws Exception {
+        String points = send("/damage/calculate/by-target-life", withFamiliar("\"RIPPERDEMON\""));
+        int full = averageDamage("/damage/calculate", withFamiliar("null"));
+
+        assertEquals(100, JsonPath.<Integer>read(points, "$.length()"));
+        assertEquals(full, JsonPath.<Integer>read(points, "$[0].avg"));
+        assertEquals(full * 1.025, JsonPath.<Integer>read(points, "$[50].avg"), 5);
+        assertEquals(full * 1.0495, JsonPath.<Integer>read(points, "$[99].avg"), 5);
+    }
+
+    /**
+     * One calculation must not change the next: it uses up Greater Fury, and it stores the combat style, which a named target's
+     * affinity depends on. The target is hard to hit, so that another affinity changes the damage.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"GREATERCONCENTRATEDBLAST", "MELEEAUTO"})
+    void everyPercentEqualsAnOrdinaryRequest(String ability) throws Exception {
+        database.update("""
+                INSERT INTO targets (title, name, armour1, defence1, aff_melee, aff_magic)
+                VALUES ('Test boss', 'Test boss', 3000, 99, 10, 10)""");
+        String request = withFamiliar("\"RIPPERDEMON\", \"targetTitle\": \"Test boss\"")
+                .replace("GREATERCONCENTRATEDBLAST", ability)
+                .replace("\"REAPERSCREW\"", "\"REAPERSCREW\", \"GREATERFURYBUFF\"");
+        List<Map<String, Integer>> points = JsonPath.read(send("/damage/calculate/by-target-life", request), "$");
+
+        for (int percent = 100; percent >= 1; percent--) {
+            String atPercent = request.replaceFirst("\\{", "{\"targetMaxHp\": 100, \"targetCurrentHp\": " + percent + ",");
+            Map<String, Integer> ordinary = JsonPath.read(send("/damage/calculate", atPercent), "$");
+            Map<String, Integer> expected = Map.of(
+                    "min", ordinary.get("totalMinDamage"), "max", ordinary.get("totalMaxDamage"), "avg", ordinary.get("totalAvgDamage"),
+                    "critMin", ordinary.get("totalMinCrit"), "critMax", ordinary.get("totalMaxCrit"), "critAvg", ordinary.get("totalAvgCrit"),
+                    "nonCritMin", ordinary.get("totalMinNonCrit"), "nonCritMax", ordinary.get("totalMaxNonCrit"),
+                    "nonCritAvg", ordinary.get("totalAvgNonCrit"));
+            assertEquals(expected, points.get(100 - percent), percent + "%");
+        }
+    }
+
     /** The plugin sends the game's own item IDs and the ability damage it reads in game. */
     @Test
     void officialItemIdsAreFound() throws Exception {
@@ -147,6 +191,10 @@ class DamageControllerTest {
     /** Without a target, every hit lands unless a hit chance is typed. */
     private String requestWithHitChance(String percent) {
         return request("baseline").replace("\"targetTitle\": \"Arch-Glacor\"", "\"hitChance\": " + percent);
+    }
+
+    private String withFamiliar(String familiar) {
+        return request("baseline").replace("\"targetTitle\": \"Arch-Glacor\"", "\"selectedFamiliar\": " + familiar);
     }
 
     private int averageDamage(String url, String request) throws Exception {

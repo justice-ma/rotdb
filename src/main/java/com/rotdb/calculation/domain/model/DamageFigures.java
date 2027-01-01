@@ -11,4 +11,11 @@ public record DamageFigures(int min, int max, int avg, int critMin, int critMax,
                 damage.getCritMin(), damage.getCritMax(), damage.getCritDamage(),
                 damage.getNonCritMin(), damage.getNonCritMax(), damage.getNonCritDamage());
     }
+
+    public static DamageFigures of(DamageResult result) {
+        return new DamageFigures(
+                result.getTotalMinDamage(), result.getTotalMaxDamage(), result.getTotalAvgDamage(),
+                result.getTotalMinCrit(), result.getTotalMaxCrit(), result.getTotalAvgCrit(),
+                result.getTotalMinNonCrit(), result.getTotalMaxNonCrit(), result.getTotalAvgNonCrit());
+    }
 }
