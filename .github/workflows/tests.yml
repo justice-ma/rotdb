@@ -110,4 +110,4 @@ jobs:
         run: python -m pip install -r requirements-wiki-scraper.txt
 
       - name: Run the tests
-        run: python -m unittest test_item_list test_wiki_item_scraper
+        run: python -m unittest test_item_list test_item_sets test_wiki_item_scraper
