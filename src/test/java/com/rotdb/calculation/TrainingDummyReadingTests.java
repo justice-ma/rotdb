@@ -1,6 +1,7 @@
 package com.rotdb.calculation;
 
 import com.rotdb.calculation.domain.model.DamageStage;
+import com.rotdb.calculation.domain.model.DamageModifier;
 import com.rotdb.calculation.domain.model.DamageRow;
 import com.rotdb.calculation.domain.model.DamageResult;
 import com.rotdb.calculation.domain.model.DamageFigures;
@@ -539,16 +540,22 @@ class TrainingDummyReadingTests {
         assertEquals(List.of(1923), hits.stream().map(HitResult::getHitMinNonCrit).toList());
     }
 
-    /** The same reading in the breakdown. Without the boosts on the target the hit is 90% of 1852 ability damage, 1666. */
+    /**
+     * The same reading, one boost at a time. Without them the hit is 90% of 1852 ability damage, 1666. Vulnerability alone
+     * makes that 1832, rounded down.
+     */
     @Test
-    void theBreakdownShowsTheBoostsOnTheTarget() {
+    void theBreakdownShowsEachBoostOnTheTarget() {
         CalculationContext state = bowState();
         state.getEquipment().getPocket().getEffect().add(Effect.CRUELTYSCRIM);
         state.getBuffs().getBuffSet().add(BuffId.VULNED);
 
         DamageBreakdown breakdown = breakdown(AbilityId.RANGEDAUTO, state);
 
-        assertEquals(1923 - 1666, gain(breakdown, DamageStage.TARGET_BOOSTS).nonCritMin());
+        List<DamageRow> boosts = breakdown.rows().stream().filter(row -> row.stage() == DamageStage.TARGET_BOOSTS).toList();
+        assertEquals(List.of(DamageModifier.VULNERABILITY_OR_CURSE, DamageModifier.SCRIMSHAW), boosts.stream().map(DamageRow::modifier).toList());
+        assertEquals(1832 - 1666, boosts.getFirst().gain().nonCritMin());
+        assertEquals(1923 - 1832, boosts.getLast().gain().nonCritMin());
         assertEquals(1923, breakdown.rows().stream().mapToInt(row -> row.gain().nonCritMin()).sum());
     }
 
@@ -636,6 +643,20 @@ class TrainingDummyReadingTests {
                 gain(sometimes, DamageStage.AMMUNITION).nonCritAvg(), 1);
     }
 
+    /** The ability's own damage doesn't depend on the bolt, and Precise lifts the average by half of the minimum either way. */
+    @Test
+    void theBreakdownTreatsEveryBoltOutcomeTheSame() {
+        CalculationContext state = boltState(Effect.RUBYE, 50, null);
+        state.getPerks().setPerk(Map.of(Perks.PRECISE, 6));
+
+        DamageBreakdown breakdown = breakdown(AbilityId.RANGEDAUTO, state);
+
+        DamageBreakdown always = breakdown(AbilityId.RANGEDAUTO, boltState(Effect.RUBYE, 100, null));
+        assertEquals(gain(always, DamageStage.BASE), gain(breakdown, DamageStage.BASE));
+        DamageFigures precise = gain(breakdown, DamageStage.PRECISE);
+        assertEquals(precise.nonCritMin() / 2.0, precise.nonCritAvg(), 1);
+    }
+
     /** Critical strikes add nothing to the damage without them, also where averages round down more than once. */
     @Test
     void theBreakdownHasNoRoundingInTheCriticalStrikes() {
@@ -659,6 +680,17 @@ class TrainingDummyReadingTests {
         DamageBreakdown breakdown = breakdown(AbilityId.COMMANDSKELETONWARRIOR, state);
 
         assertEquals(List.of(DamageStage.BASE, DamageStage.HIT_CHANCE), stages(breakdown));
+    }
+
+    /** In the Death Spark reading above, Haunted adds its cap: 388 with 1942 ability damage, so 20% of it. */
+    @Test
+    void theBreakdownShowsHauntedsCap() {
+        CalculationContext state = hauntedState();
+        state.getBuffs().getBuffStacks().put(BuffId.DEATHSPARK, 5);
+
+        DamageBreakdown breakdown = breakdown(AbilityId.NECROMANCYAUTO, state);
+
+        assertEquals((int) (0.2 * breakdown.abilityDamage()), gain(breakdown, DamageStage.TARGET_BOOSTS).critMax());
     }
 
     /** Precise raises the minimum by 1.5% of the maximum per rank, as the wiki says, so the average rises by half of that. */
@@ -976,7 +1008,7 @@ class TrainingDummyReadingTests {
         return new CalculationEngine().calculateAbilityDamageFromStart(requestFor(ability, state)).getHit();
     }
 
-    private static DamageBreakdown breakdown(AbilityId ability, CalculationContext state) {
+    static DamageBreakdown breakdown(AbilityId ability, CalculationContext state) {
         return new CalculationEngine().calculateBreakdown(requestFor(ability, state));
     }
 

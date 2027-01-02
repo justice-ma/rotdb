@@ -1,10 +1,13 @@
 package com.rotdb.calculation.domain.modifiers.abilityDamage;
 
+import com.rotdb.calculation.domain.model.DamageModifier;
 import com.rotdb.calculation.domain.model.context.CalculationContext;
 import com.rotdb.calculation.domain.modifiers.Modifier;
 import com.rotdb.calculation.domain.resolvers.abilityDamage.npc.PostHauntedMultiplierResolver;
 import com.rotdb.shared.combat.domain.model.context.AbilityHitsContext;
 import com.rotdb.shared.combat.domain.model.enums.HitType;
+
+import static com.rotdb.calculation.domain.model.DamageModifier.*;
 
 /**
  * Applies the necklace of Salamancy, Balance of Power, Telos's streams and the Slayer Lodge. They change a hit after Split
@@ -16,16 +19,14 @@ import com.rotdb.shared.combat.domain.model.enums.HitType;
 public class PostHauntedModifier implements Modifier {
     @Override
     public void apply(CalculationContext context) {
-        double[] boosts = {
-                PostHauntedMultiplierResolver.resolveSalamancy(context),
-                PostHauntedMultiplierResolver.resolveBalanceOfPower(context),
-                PostHauntedMultiplierResolver.resolveTelosStreams(context),
-                PostHauntedMultiplierResolver.resolveTelosInBlackStream(context),
-                PostHauntedMultiplierResolver.resolveSlayerLodge(context)
-        };
-        for (AbilityHitsContext hit : context.getAbility().getHits()) {
-            if (hit.getType() == HitType.SPLITSOUL) continue;
-            for (double boost : boosts) hit.calculateDamages(boost);
-        }
+        boostHits(context, SALAMANCY, PostHauntedMultiplierResolver.resolveSalamancy(context));
+        boostHits(context, BALANCE_OF_POWER, PostHauntedMultiplierResolver.resolveBalanceOfPower(context));
+        boostHits(context, TELOS_STREAMS, PostHauntedMultiplierResolver.resolveTelosStreams(context));
+        boostHits(context, TELOS_IN_BLACK_STREAM, PostHauntedMultiplierResolver.resolveTelosInBlackStream(context));
+        boostHits(context, SLAYER_LODGE, PostHauntedMultiplierResolver.resolveSlayerLodge(context));
+    }
+
+    private static void boostHits(CalculationContext context, DamageModifier modifier, double boost) {
+        NpcModifier.boost(context, modifier, hit -> hit.getType() == HitType.SPLITSOUL ? 1 : boost);
     }
 }
