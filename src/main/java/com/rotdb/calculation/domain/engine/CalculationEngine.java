@@ -10,6 +10,7 @@ import com.rotdb.shared.combat.domain.model.context.AbilityHitsContext;
 import com.rotdb.calculation.domain.model.context.CalculationContext;
 import com.rotdb.calculation.domain.model.context.ContextBuilder;
 import com.rotdb.calculation.domain.model.context.DamageContext;
+import com.rotdb.calculation.domain.model.context.RecordedSteps;
 import com.rotdb.shared.combat.domain.model.enums.CombatStyles;
 import com.rotdb.shared.combat.domain.model.equipment.EquipmentModel;
 import com.rotdb.shared.combat.domain.model.equipment.FamiliarContext;
@@ -42,11 +43,22 @@ public final class CalculationEngine {
         return calculateAbilityDamage(request, true);
     }
 
+    /** What each stage adds to the same damage as {@link #calculateAbilityDamageFromStart}. */
+    public DamageBreakdown calculateBreakdown(DamageRequest request) {
+        CalculationContext context = calculate(request, false, new RecordedSteps());
+        return new DamageBreakdown(context.getDamage().getBaseDamage(), context.getRows());
+    }
+
     private DamageResult calculateAbilityDamage(DamageRequest request, boolean baseAbilityDamageProvided) {
+        return mapToResult(calculate(request, baseAbilityDamageProvided, null));
+    }
+
+    private CalculationContext calculate(DamageRequest request, boolean baseAbilityDamageProvided, RecordedSteps recordedSteps) {
         validator.validate(request);
         request = normalizer.normalize(request);
 
         CalculationContext context = ContextBuilder.build(request);
+        context.setRecordedSteps(recordedSteps);
 
         context.setEffectiveStatsResult(calculateEffectiveStats(context.getSkills(), context.getEquipment(), context.getBuffs(), context.getFamiliar(), context.getPerks()));
         context.setDerivedStatsResult(calculateDerivedStats(request));
@@ -64,7 +76,7 @@ public final class CalculationEngine {
         }
 
         postCriticalPipeline.run(context);
-        return mapToResult(context);
+        return context;
     }
 
     public DerivedStatsResult calculateDerivedStats(DamageRequest request) {

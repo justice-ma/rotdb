@@ -162,6 +162,34 @@ class DamageControllerTest {
         }
     }
 
+    /** Read in game with a Fractured Staff of Armadyl, Shard of Genesis, Eruptive 2 and Incite Fear: 1943, and 2022 with an Elder overload. */
+    @Test
+    void theBreakdownStartsFromTheAbilityDamage() throws Exception {
+        database.update("UPDATE equipment SET effects = '{SHARDABLE}' WHERE id = ?", staff);
+        String request = request("baseline").replace("\"selectedPerks\": {}", "\"selectedPerks\": {\"ERUPTIVE\": 2}");
+        String overload = request.replace("\"potions\": []", "\"potions\": [{\"pot\": \"ELDER\", \"stat\": \"ALL\"}]");
+
+        assertEquals(1943, JsonPath.<Integer>read(send("/damage/calculate/breakdown", request), "$.abilityDamage"));
+        assertEquals(2022, JsonPath.<Integer>read(send("/damage/calculate/breakdown", overload), "$.abilityDamage"));
+    }
+
+    /** The hat is far stronger than any real one, so that the basic attack passes the hit cap. What adds nothing has no row. */
+    @Test
+    void theBreakdownEndsWithTheHitCap() throws Exception {
+        long strongHat = addItem("Test strong hat", "HEAD", 50_000, "{}");
+        String request = requestWithHitChance("80").replace("\"headId\": null", "\"headId\": " + strongHat)
+                .replace("GREATERCONCENTRATEDBLAST", "MAGICAUTO").replace("\"REAPERSCREW\"", "\"REAPERSCREW\", \"INSTABILITY\"");
+        String damage = send("/damage/calculate", request);
+
+        String breakdown = send("/damage/calculate/breakdown", request);
+        List<Integer> gains = JsonPath.read(breakdown, "$.rows[*].gain.avg");
+
+        assertEquals(List.of("BASE", "HIT_CHANCE", "CRITICAL_STRIKES", "INSTABILITY", "HIT_CAP"), JsonPath.read(breakdown, "$.rows[*].stage"));
+        int shown = JsonPath.read(damage, "$.totalAvgDamage");
+        assertEquals(shown, gains.stream().mapToInt(Integer::intValue).sum());
+        assertEquals(shown - JsonPath.<Integer>read(damage, "$.uncapped.avg"), gains.getLast());
+    }
+
     /** The plugin sends the game's own item IDs and the ability damage it reads in game. */
     @Test
     void officialItemIdsAreFound() throws Exception {

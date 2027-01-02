@@ -1,7 +1,10 @@
 package com.rotdb.calculation.domain.engine;
 import com.rotdb.calculation.domain.modifiers.injectors.SplinteringInjector;
 import com.rotdb.calculation.domain.model.DamageFigures;
+import com.rotdb.calculation.domain.model.DamageRow;
+import com.rotdb.calculation.domain.model.DamageStage;
 import com.rotdb.calculation.domain.model.context.CalculationContext;
+import com.rotdb.calculation.domain.model.context.RecordedSteps;
 import com.rotdb.calculation.domain.modifiers.abilityDamage.*;
 import com.rotdb.calculation.domain.modifiers.hitChance.HitChanceModifier;
 import com.rotdb.calculation.domain.modifiers.injectors.*;
@@ -9,16 +12,19 @@ import com.rotdb.calculation.domain.modifiers.Modifier;
 import com.rotdb.calculation.domain.resolvers.abilityDamage.styleSpecific.BoltProcResolver;
 import com.rotdb.shared.combat.domain.model.context.AbilityHitsContext;
 import com.rotdb.shared.combat.domain.model.enums.Effect;
+import com.rotdb.shared.combat.domain.model.enums.HitType;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 @Component
 public final class PostCriticalPipeline {
     private final List<Modifier> stepsBeforeBolts;
-    private final List<Modifier> stepsFromBolts;
+    private final List<Step> stepsFromBolts;
+    private final Modifier bloat = new BloatInjector();
     private final Modifier hitCap = new HitCapModifier();
     private final Modifier crystalRainArrows = new CrystalRainArrowsModifier();
     private final Modifier splintering = new SplinteringInjector();
@@ -31,23 +37,26 @@ public final class PostCriticalPipeline {
                 new AbilityRangeModifier()
         );
         stepsFromBolts = List.of(
-                new HitChanceModifier(),
-                new InvisibleAbilityModifier(),
-                new AbilitySpecificModifier(),
-                new StyleSpecificModifier(),
-                new PreciseModifier(),
-                new AdditiveModifier(),
-                new MultiplicativeModifier(),
-                new CoreModifier(),
-                new PerfectEquilibriumInjector(),
-                new CritDamageModifier(),
-                new BloatInjector(),
-                new NpcModifier(),
-                new SplitSoulInjector(),
-                new PostHauntedModifier(),
-                new DragonfireInjector()
+                new Step(new HitChanceModifier(), DamageStage.HIT_CHANCE),
+                new Step(new InvisibleAbilityModifier(), DamageStage.INVISIBLE),
+                new Step(new AbilitySpecificModifier(), DamageStage.ABILITY_SPECIFIC),
+                new Step(new StyleSpecificModifier(), DamageStage.AMMUNITION),
+                new Step(new PreciseModifier(), DamageStage.PRECISE),
+                new Step(new AdditiveModifier(), DamageStage.ADDITIVE),
+                new Step(new MultiplicativeModifier(), DamageStage.MULTIPLICATIVE),
+                new Step(new CoreModifier(), DamageStage.CORE),
+                new Step(new PerfectEquilibriumInjector(), DamageStage.PERFECT_EQUILIBRIUM),
+                new Step(new CritDamageModifier(), DamageStage.CRITICAL_STRIKES),
+                new Step(bloat, null),
+                new Step(new NpcModifier(), DamageStage.TARGET_BOOSTS),
+                new Step(new SplitSoulInjector(), DamageStage.SPLIT_SOUL),
+                new Step(new PostHauntedModifier(), DamageStage.LATER_TARGET_BOOSTS),
+                new Step(new DragonfireInjector(), DamageStage.DRAGONFIRE)
         );
     }
+
+    /** A step and the stage it belongs to in the breakdown. Null for Bloat's bleeds, which are in every row. */
+    private record Step(Modifier modifier, DamageStage stage) {}
 
     public void run(CalculationContext context) {
         for (Modifier step : stepsBeforeBolts) step.apply(context);
@@ -55,15 +64,53 @@ public final class PostCriticalPipeline {
 
         // The damage without the cap, if it lowers anything. Worked out first, so the context ends with the real damage
         if (outcomes.stream().anyMatch(outcome -> HitCapModifier.lowersAny(context, outcome.hits()))) {
-            finish(context, outcomes, false);
+            finish(context, outcomes, false, true);
             context.setUncapped(DamageFigures.of(context.getDamage()));
             context.setUncappedHits(context.getAbility().getHits());
         }
-        finish(context, outcomes, true);
+        if (context.getRecordedSteps() != null) context.setRows(rows(context, outcomes));
+        finish(context, outcomes, true, true);
     }
 
-    /** The steps from the hit cap on, with the cap or without it. The outcomes themselves stay as they are. */
-    private void finish(CalculationContext context, List<BoltProcMixer.Outcome> outcomes, boolean capped) {
+    /** What every stage adds: the difference between the finished damage after it and after the stage before. */
+    private List<DamageRow> rows(CalculationContext context, List<BoltProcMixer.Outcome> outcomes) {
+        RecordedSteps recorded = context.getRecordedSteps();
+        Map<DamageStage, DamageFigures> damageAfter = new LinkedHashMap<>();
+        boolean bleedsAdded = false;
+        for (DamageStage stage : recorded.stages()) {
+            List<BoltProcMixer.Outcome> then = new ArrayList<>();
+            for (int i = 0; i < outcomes.size(); i++) {
+                List<AbilityHitsContext> hits = recorded.hitsAfter(stage, i);
+                // Surges only happen after a critical strike, so they get a row of their own
+                hits.removeIf(hit -> hit.getType() == HitType.INSTABILITY);
+                context.getAbility().setHits(hits);
+                // Bloat's bleeds are part of the ability, so every row counts for them too
+                if (!bleedsAdded) bloat.apply(context);
+                then.add(new BoltProcMixer.Outcome(hits, outcomes.get(i).chance()));
+            }
+            if (stage == DamageStage.CRITICAL_STRIKES) bleedsAdded = true;
+            damageAfter.put(stage, finish(context, then, false, false));
+        }
+        damageAfter.put(DamageStage.INSTABILITY, finish(context, outcomes, false, false));
+        damageAfter.put(DamageStage.SPLINTERING, finish(context, outcomes, false, true));
+        damageAfter.put(DamageStage.HIT_CAP, finish(context, outcomes, true, true));
+
+        DamageFigures before = DamageFigures.NONE;
+        List<DamageRow> rows = new ArrayList<>();
+        for (Map.Entry<DamageStage, DamageFigures> entry : damageAfter.entrySet()) {
+            DamageFigures gain = entry.getValue().minus(before);
+            if (!gain.equals(DamageFigures.NONE)) rows.add(new DamageRow(entry.getKey(), gain));
+            before = entry.getValue();
+        }
+        return rows;
+    }
+
+    /**
+     * The steps from the hit cap on, with the cap or without it, and with splinters or without them. The outcomes themselves
+     * stay as they are.
+     */
+    private DamageFigures finish(CalculationContext context, List<BoltProcMixer.Outcome> outcomes, boolean capped,
+                                 boolean splinters) {
         List<BoltProcMixer.Outcome> finished = new ArrayList<>();
         for (BoltProcMixer.Outcome outcome : outcomes) {
             context.getAbility().setHits(copy(outcome.hits()));
@@ -72,8 +119,9 @@ public final class PostCriticalPipeline {
             finished.add(new BoltProcMixer.Outcome(context.getAbility().getHits(), outcome.chance()));
         }
         context.getAbility().setHits(BoltProcMixer.mix(finished));
-        splintering.apply(context);
+        if (splinters) splintering.apply(context);
         aggregation.apply(context);
+        return DamageFigures.of(context.getDamage());
     }
 
     /**
@@ -101,7 +149,12 @@ public final class PostCriticalPipeline {
                                                Map<Effect, Double> procs, double chance) {
         context.getAbility().setHits(copy(hits));
         context.setBoltProcs(procs);
-        for (Modifier step : stepsFromBolts) step.apply(context);
+        if (context.getRecordedSteps() != null) context.getRecordedSteps().startOutcome();
+        context.record(DamageStage.BASE);
+        for (Step step : stepsFromBolts) {
+            step.modifier().apply(context);
+            if (step.stage() != null) context.record(step.stage());
+        }
         return new BoltProcMixer.Outcome(context.getAbility().getHits(), chance);
     }
 

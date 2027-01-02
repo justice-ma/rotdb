@@ -1,5 +1,10 @@
 package com.rotdb.calculation;
 
+import com.rotdb.calculation.domain.model.DamageStage;
+import com.rotdb.calculation.domain.model.DamageRow;
+import com.rotdb.calculation.domain.model.DamageResult;
+import com.rotdb.calculation.domain.model.DamageFigures;
+import com.rotdb.calculation.domain.model.DamageBreakdown;
 import com.rotdb.calculation.domain.engine.CalculationEngine;
 import com.rotdb.calculation.domain.model.DamageRequest;
 import com.rotdb.calculation.domain.model.HitResult;
@@ -17,15 +22,23 @@ import com.rotdb.shared.combat.domain.model.equipment.EquipmentSlot;
 import com.rotdb.shared.combat.domain.model.player.SpellContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Supplier;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Named.named;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 /**
  * Runs the whole calculation, from weapon and level to final damage, and compares it with hits read in game from a
@@ -526,6 +539,175 @@ class TrainingDummyReadingTests {
         assertEquals(List.of(1923), hits.stream().map(HitResult::getHitMinNonCrit).toList());
     }
 
+    /** The same reading in the breakdown. Without the boosts on the target the hit is 90% of 1852 ability damage, 1666. */
+    @Test
+    void theBreakdownShowsTheBoostsOnTheTarget() {
+        CalculationContext state = bowState();
+        state.getEquipment().getPocket().getEffect().add(Effect.CRUELTYSCRIM);
+        state.getBuffs().getBuffSet().add(BuffId.VULNED);
+
+        DamageBreakdown breakdown = breakdown(AbilityId.RANGEDAUTO, state);
+
+        assertEquals(1923 - 1666, gain(breakdown, DamageStage.TARGET_BOOSTS).nonCritMin());
+        assertEquals(1923, breakdown.rows().stream().mapToInt(row -> row.gain().nonCritMin()).sum());
+    }
+
+    /**
+     * One modifier per stage, where the wiki's <a href="https://runescape.wiki/w/Ability_damage">Ability damage</a> page lists
+     * it. Split Soul and the dragonfire hit aren't listed: they are hits of their own, with their own stages. Each modifier adds
+     * its percentage of the damage before it, in that stage only. The percentages are from the modifiers' own wiki pages.
+     * Dragonstone bolts and the red stream were read in game: enchantedBoltMinimumHits, massacreInTelosStreams.
+     */
+    @ParameterizedTest(name = "{0}: {2}")
+    @MethodSource("aModifierOfEachStage")
+    void theBreakdownNamesTheStageOfEachModifier(CalculationContext state, AbilityId ability, DamageStage stage, double percent) {
+        DamageBreakdown breakdown = breakdown(ability, state);
+
+        assertEquals(Set.of(DamageStage.BASE, stage, DamageStage.CRITICAL_STRIKES), Set.copyOf(stages(breakdown)));
+        List<DamageRow> rows = breakdown.rows();
+        int before = rows.stream().takeWhile(row -> row.stage() != stage).mapToInt(row -> row.gain().nonCritMin()).sum();
+        // Soul Split's healing rounds down before Split Soul deals four times as much
+        assertEquals(before * percent / 100, gain(breakdown, stage).nonCritMin(), 4);
+    }
+
+    private static Stream<Arguments> aModifierOfEachStage() {
+        CalculationContext scripture = bowState();
+        scripture.getEquipment().getPocket().getEffect().add(Effect.AMASCUTBOOK);
+        scripture.getBuffs().getBuffStacks().put(BuffId.BOOKUPTIME, 100);
+        CalculationContext lowTarget = maceAndBerserkState();
+        lowTarget.getBuffs().getBuffSet().remove(BuffId.BERSERK);
+        lowTarget.getTarget().setCurrentHp(lowTarget.getTarget().getMaxHp() * 49 / 100);
+        CalculationContext fulArrows = bowState();
+        fulArrows.getEquipment().getMainhand().setStyle(WeaponStyle.ARROW);
+        fulArrows.getEquipment().getAmmo().getEffect().add(Effect.FULARROWS);
+        CalculationContext rubyAurora = bowState();
+        rubyAurora.getBuffs().getBuffStacks().put(BuffId.RUBYAURORA, 3);
+        CalculationContext deathsSwiftness = bowState();
+        deathsSwiftness.getBuffs().getBuffSet().add(BuffId.DEATHSWIFTNESS);
+        CalculationContext berserkersFury = bowState();
+        berserkersFury.getBuffs().getBuffSet().add(BuffId.BERSERKERSFURY);
+        berserkersFury.getSkills().setCurrentHp(1);
+        CalculationContext splitSoul = splitSoulState();
+        splitSoul.getPerks().getPerk().clear();
+        CalculationContext redStream = bowState();
+        redStream.getBuffs().getBuffSet().add(BuffId.TELOSREDSTREAM);
+
+        return Stream.of(
+                arguments(named("Scripture of Amascut", scripture), AbilityId.RANGEDAUTO, DamageStage.INVISIBLE, 10),
+                arguments(named("Punish below half life", lowTarget), AbilityId.PUNISH, DamageStage.ABILITY_SPECIFIC, 150),
+                arguments(named("Ful arrows", fulArrows), AbilityId.RANGEDAUTO, DamageStage.AMMUNITION, 15),
+                arguments(named("Ruby Aurora", rubyAurora), AbilityId.RANGEDAUTO, DamageStage.ADDITIVE, 3),
+                arguments(named("Death's Swiftness", deathsSwiftness), AbilityId.RANGEDAUTO, DamageStage.MULTIPLICATIVE, 50),
+                arguments(named("Berserker's Fury", berserkersFury), AbilityId.RANGEDAUTO, DamageStage.CORE, 5.5),
+                arguments(named("Split Soul", splitSoul), AbilityId.NECROMANCYAUTO, DamageStage.SPLIT_SOUL, 40),
+                arguments(named("Telos's red stream", redStream), AbilityId.RANGEDAUTO, DamageStage.LATER_TARGET_BOOSTS, 30),
+                arguments(named("Dragonstone bolts", boltState(Effect.DRAGONSTONEE, 100, null)), AbilityId.RANGEDAUTO,
+                        DamageStage.DRAGONFIRE, 200));
+    }
+
+    /** The proc of 771 read in game, see perfectEquilibriumMinimumHits. */
+    @Test
+    void theBreakdownShowsPerfectEquilibrium() {
+        DamageBreakdown breakdown = breakdown(AbilityId.RANGEDAUTO, lastGuardianState());
+
+        assertEquals(771, gain(breakdown, DamageStage.PERFECT_EQUILIBRIUM).nonCritMin());
+    }
+
+    /** Half of 1% ability damage for each of Snapshot's two hits, as the wiki says, and only in its own row. */
+    @Test
+    void theBreakdownShowsSplinters() {
+        CalculationContext state = bowState();
+        state.getEquipment().getMainhand().setStyle(WeaponStyle.ARROW);
+        state.getEquipment().getAmmo().getEffect().add(Effect.SPLINTERING);
+
+        DamageBreakdown breakdown = breakdown(AbilityId.SNAPSHOT, state);
+
+        assertEquals(List.of(DamageStage.BASE, DamageStage.CRITICAL_STRIKES, DamageStage.SPLINTERING), stages(breakdown));
+        assertEquals(0.01 * breakdown.abilityDamage(), gain(breakdown, DamageStage.SPLINTERING).nonCritMin(), 1);
+    }
+
+    /** Ruby bolts that trigger one time in ten add a tenth of what they add when they always do. */
+    @Test
+    void theBreakdownCountsBoltsForTheirChance() {
+        DamageBreakdown sometimes = breakdown(AbilityId.RANGEDAUTO, boltState(Effect.RUBYE, 10, null));
+        DamageBreakdown always = breakdown(AbilityId.RANGEDAUTO, boltState(Effect.RUBYE, 100, null));
+
+        assertEquals(0.1 * gain(always, DamageStage.AMMUNITION).nonCritAvg(),
+                gain(sometimes, DamageStage.AMMUNITION).nonCritAvg(), 1);
+    }
+
+    /** Critical strikes add nothing to the damage without them, also where averages round down more than once. */
+    @Test
+    void theBreakdownHasNoRoundingInTheCriticalStrikes() {
+        CalculationContext state = bowState();
+        state.getBuffs().getBuffSet().add(BuffId.BERSERKERSFURY);
+        state.getSkills().setCurrentHp(state.getSkills().getMaxHp() * 31 / 100);
+
+        assertEquals(0, gain(breakdown(AbilityId.RAPIDFIRE, state), DamageStage.CRITICAL_STRIKES).nonCritAvg());
+    }
+
+    /** Only the hit chance changes a conjure's damage here, so no later stage has a row, not even for rounding. */
+    @Test
+    void theBreakdownOfAConjureHasNoOtherRows() {
+        CalculationContext state = hauntedState();
+        state.getBuffs().getBuffSet().remove(BuffId.HAUNTED);
+        state.getPerks().getPerk().clear();
+        state.getTarget().setDefence(80);
+        state.getTarget().setArmour(2000);
+        state.getTarget().setAffinity(40);
+
+        DamageBreakdown breakdown = breakdown(AbilityId.COMMANDSKELETONWARRIOR, state);
+
+        assertEquals(List.of(DamageStage.BASE, DamageStage.HIT_CHANCE), stages(breakdown));
+    }
+
+    /** Precise raises the minimum by 1.5% of the maximum per rank, as the wiki says, so the average rises by half of that. */
+    @Test
+    void theBreakdownShowsPrecise() {
+        CalculationContext state = bowState();
+        state.getPerks().setPerk(Map.of(Perks.PRECISE, 6));
+
+        DamageBreakdown breakdown = breakdown(AbilityId.RANGEDAUTO, state);
+
+        double added = 0.09 * gain(breakdown, DamageStage.BASE).nonCritMax();
+        DamageFigures precise = gain(breakdown, DamageStage.PRECISE);
+        assertEquals(added, precise.nonCritMin(), 1);
+        assertEquals(0, precise.nonCritMax());
+        assertEquals(added / 2, precise.nonCritAvg(), 1);
+    }
+
+    /** Bloat's bleeds are counted from the first row on, so Vulnerability adds its 10% to them too. Each hit rounds down. */
+    @Test
+    void theBreakdownCountsBloatsBleedsFromTheStart() {
+        CalculationContext state = hauntedState();
+        state.getBuffs().getBuffSet().remove(BuffId.HAUNTED);
+        state.getBuffs().getBuffSet().add(BuffId.VULNED);
+
+        DamageBreakdown breakdown = breakdown(AbilityId.BLOAT, state);
+
+        int before = gain(breakdown, DamageStage.BASE).nonCritAvg() + gain(breakdown, DamageStage.PRECISE).nonCritAvg();
+        assertEquals(0.1 * before, gain(breakdown, DamageStage.TARGET_BOOSTS).nonCritAvg(), 11);
+    }
+
+    /** Ruby bolts trigger on some hits only, and Split Soul and Haunted build on the damage before them. */
+    @Test
+    void theBreakdownAddsUpToTheDamage() {
+        Map<AbilityId, Supplier<CalculationContext>> states = Map.of(
+                AbilityId.RAPIDFIRE, () -> malachiAndRubyState(40),
+                AbilityId.SNAPSHOT, TrainingDummyReadingTests::splitSoulState,
+                AbilityId.FINGEROFDEATH, TrainingDummyReadingTests::hauntedState,
+                AbilityId.OMNIPOWER, TrainingDummyReadingTests::staffAndBloodTitheState);
+
+        states.forEach((ability, state) -> {
+            DamageResult damage = new CalculationEngine().calculateAbilityDamageFromStart(requestFor(ability, state.get()));
+            DamageBreakdown breakdown = breakdown(ability, state.get());
+
+            DamageFigures left = DamageFigures.of(damage);
+            for (DamageRow row : breakdown.rows()) left = left.minus(row.gain());
+            assertEquals(DamageFigures.NONE, left, ability.name());
+        });
+    }
+
     /**
      * Same gear, without an amulet of souls or Essence of Finality. Vulnerability and Haunted each raise the hit that Split
      * Soul heals from, and then Split Soul too. It would be 824 if only the hit counted, and 849 if only Split Soul did.
@@ -714,6 +896,12 @@ class TrainingDummyReadingTests {
         return state;
     }
 
+    private static CalculationContext bowState() {
+        CalculationContext state = lastGuardianState();
+        state.getBuffs().getBuffStacks().put(BuffId.PERFECTEQUILIBRIUMSTACKS, 0);
+        return state;
+    }
+
     private static CalculationContext staffAndBloodTitheState() {
         CalculationContext state = BaseCombatState.baseState();
         EquipmentSlot staff = state.getEquipment().getMainhand();
@@ -786,6 +974,18 @@ class TrainingDummyReadingTests {
 
     private static List<HitResult> calculate(AbilityId ability, CalculationContext state) {
         return new CalculationEngine().calculateAbilityDamageFromStart(requestFor(ability, state)).getHit();
+    }
+
+    private static DamageBreakdown breakdown(AbilityId ability, CalculationContext state) {
+        return new CalculationEngine().calculateBreakdown(requestFor(ability, state));
+    }
+
+    private static DamageFigures gain(DamageBreakdown breakdown, DamageStage stage) {
+        return breakdown.rows().stream().filter(row -> row.stage() == stage).findFirst().orElseThrow().gain();
+    }
+
+    private static List<DamageStage> stages(DamageBreakdown breakdown) {
+        return breakdown.rows().stream().map(DamageRow::stage).toList();
     }
 
     /** Starts from the ability damage shown in game instead of working it out from the equipment. */
