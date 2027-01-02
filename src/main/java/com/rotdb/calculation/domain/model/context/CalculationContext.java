@@ -2,7 +2,7 @@ package com.rotdb.calculation.domain.model.context;
 
 import com.rotdb.calculation.domain.model.DamageFigures;
 import com.rotdb.calculation.domain.model.DamageRow;
-import com.rotdb.calculation.domain.model.DamageStage;
+import com.rotdb.calculation.domain.model.DamageModifier;
 import com.rotdb.calculation.domain.model.DerivedStatsResult;
 import com.rotdb.calculation.domain.model.EffectiveStatsResult;
 import com.rotdb.shared.combat.domain.model.context.AbilityContext;
@@ -268,7 +268,7 @@ public class CalculationContext {
     }
 
     /** Keeps the hits as they are now for the breakdown, if it is asked for. */
-    public void record(DamageStage stage) {
-        if (recordedSteps != null) recordedSteps.add(stage, ability.getHits());
+    public void record(DamageModifier modifier) {
+        if (recordedSteps != null) recordedSteps.add(modifier, ability.getHits());
     }
 }

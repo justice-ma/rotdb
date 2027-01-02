@@ -1,5 +1,5 @@
 package com.rotdb.calculation.domain.model;
 
-/** What a stage of the calculation adds to an ability's damage. */
-public record DamageRow(DamageStage stage, DamageFigures gain) {
+/** What a modifier adds to an ability's damage, and in which stage. Without a modifier, it is what the stage itself adds. */
+public record DamageRow(DamageStage stage, DamageModifier modifier, DamageFigures gain) {
 }

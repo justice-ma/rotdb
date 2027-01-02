@@ -72,15 +72,15 @@ public final class PostCriticalPipeline {
         finish(context, outcomes, true, true);
     }
 
-    /** What every stage adds: the difference between the finished damage after it and after the stage before. */
+    /** What every step adds: the difference between the finished damage after it and after the step before. */
     private List<DamageRow> rows(CalculationContext context, List<BoltProcMixer.Outcome> outcomes) {
         RecordedSteps recorded = context.getRecordedSteps();
-        Map<DamageStage, DamageFigures> damageAfter = new LinkedHashMap<>();
+        Map<RecordedSteps.Step, DamageFigures> damageAfter = new LinkedHashMap<>();
         boolean bleedsAdded = false;
-        for (DamageStage stage : recorded.stages()) {
+        for (RecordedSteps.Step step : recorded.steps()) {
             List<BoltProcMixer.Outcome> then = new ArrayList<>();
             for (int i = 0; i < outcomes.size(); i++) {
-                List<AbilityHitsContext> hits = recorded.hitsAfter(stage, i);
+                List<AbilityHitsContext> hits = recorded.hitsAfter(step, i);
                 // Surges only happen after a critical strike, so they get a row of their own
                 hits.removeIf(hit -> hit.getType() == HitType.INSTABILITY);
                 context.getAbility().setHits(hits);
@@ -88,18 +88,18 @@ public final class PostCriticalPipeline {
                 if (!bleedsAdded) bloat.apply(context);
                 then.add(new BoltProcMixer.Outcome(hits, outcomes.get(i).chance()));
             }
-            if (stage == DamageStage.CRITICAL_STRIKES) bleedsAdded = true;
-            damageAfter.put(stage, finish(context, then, false, false));
+            if (step.stage() == DamageStage.CRITICAL_STRIKES) bleedsAdded = true;
+            damageAfter.put(step, finish(context, then, false, false));
         }
-        damageAfter.put(DamageStage.INSTABILITY, finish(context, outcomes, false, false));
-        damageAfter.put(DamageStage.SPLINTERING, finish(context, outcomes, false, true));
-        damageAfter.put(DamageStage.HIT_CAP, finish(context, outcomes, true, true));
+        damageAfter.put(new RecordedSteps.Step(DamageStage.INSTABILITY, null), finish(context, outcomes, false, false));
+        damageAfter.put(new RecordedSteps.Step(DamageStage.SPLINTERING, null), finish(context, outcomes, false, true));
+        damageAfter.put(new RecordedSteps.Step(DamageStage.HIT_CAP, null), finish(context, outcomes, true, true));
 
         DamageFigures before = DamageFigures.NONE;
         List<DamageRow> rows = new ArrayList<>();
-        for (Map.Entry<DamageStage, DamageFigures> entry : damageAfter.entrySet()) {
+        for (Map.Entry<RecordedSteps.Step, DamageFigures> entry : damageAfter.entrySet()) {
             DamageFigures gain = entry.getValue().minus(before);
-            if (!gain.equals(DamageFigures.NONE)) rows.add(new DamageRow(entry.getKey(), gain));
+            if (!gain.equals(DamageFigures.NONE)) rows.add(new DamageRow(entry.getKey().stage(), entry.getKey().modifier(), gain));
             before = entry.getValue();
         }
         return rows;
@@ -149,11 +149,16 @@ public final class PostCriticalPipeline {
                                                Map<Effect, Double> procs, double chance) {
         context.getAbility().setHits(copy(hits));
         context.setBoltProcs(procs);
-        if (context.getRecordedSteps() != null) context.getRecordedSteps().startOutcome();
-        context.record(DamageStage.BASE);
+        RecordedSteps recorded = context.getRecordedSteps();
+        if (recorded != null) {
+            recorded.startOutcome();
+            context.record(null);
+        }
         for (Step step : stepsFromBolts) {
+            if (recorded != null && step.stage() != null) recorded.enter(step.stage());
             step.modifier().apply(context);
-            if (step.stage() != null) context.record(step.stage());
+            // What the stage adds after its last recorded modifier. One that forgets to record counts in the next row
+            if (step.stage() != null) context.record(null);
         }
         return new BoltProcMixer.Outcome(context.getAbility().getHits(), chance);
     }
