@@ -53,6 +53,12 @@ public class DamageController {
                 .toList();
     }
 
+    /** What each stage of the calculation adds to one ability's damage. */
+    @PostMapping("/calculate/breakdown")
+    public DamageBreakdown calculateBreakdown(@RequestBody DamageCalcRequestDto request) {
+        return engine.calculateBreakdown(mapper.fromInternalEquipmentIds(request));
+    }
+
     @PostMapping("/derived-stats")
     public DerivedStatsResult calculateDerivedStats(@RequestBody DamageCalcRequestDto request) {
         DamageRequest internal = mapper.fromInternalEquipmentIds(request);

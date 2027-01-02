@@ -1,6 +1,8 @@
 package com.rotdb.calculation.domain.model.context;
 
 import com.rotdb.calculation.domain.model.DamageFigures;
+import com.rotdb.calculation.domain.model.DamageRow;
+import com.rotdb.calculation.domain.model.DamageStage;
 import com.rotdb.calculation.domain.model.DerivedStatsResult;
 import com.rotdb.calculation.domain.model.EffectiveStatsResult;
 import com.rotdb.shared.combat.domain.model.context.AbilityContext;
@@ -48,6 +50,9 @@ public class CalculationContext {
     private boolean targetFacingAway = true;
     /** The bolt effect that has triggered, or empty for none. Null until then, when every effect counts for its chance. */
     private Map<Effect, Double> boltProcs;
+    /** Null unless the breakdown is asked for. */
+    private RecordedSteps recordedSteps;
+    private List<DamageRow> rows;
     private EffectiveStatsResult effectiveStatsResult;
     private DerivedStatsResult derivedStatsResult;
 
@@ -244,5 +249,26 @@ public class CalculationContext {
 
     public void setUncappedHits(List<AbilityHitsContext> uncappedHits) {
         this.uncappedHits = uncappedHits;
+    }
+
+    public RecordedSteps getRecordedSteps() {
+        return recordedSteps;
+    }
+
+    public void setRecordedSteps(RecordedSteps recordedSteps) {
+        this.recordedSteps = recordedSteps;
+    }
+
+    public List<DamageRow> getRows() {
+        return rows;
+    }
+
+    public void setRows(List<DamageRow> rows) {
+        this.rows = rows;
+    }
+
+    /** Keeps the hits as they are now for the breakdown, if it is asked for. */
+    public void record(DamageStage stage) {
+        if (recordedSteps != null) recordedSteps.add(stage, ability.getHits());
     }
 }
